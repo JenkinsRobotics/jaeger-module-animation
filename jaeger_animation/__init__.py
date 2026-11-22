@@ -12,6 +12,12 @@ Or without a bus at all, to check the engine renders:
 
     python -m jaeger_animation.play face.gif --headless
 
+A character's whole body, from the bundle Jaeger Avatar exports (the
+slot's direct call, as ``open_voice`` is the ``tts`` slot's):
+
+    from jaeger_animation import open_body
+    body = open_body(bundle)      # see jaeger_animation/avatar/
+
 Origin: the engine was ported from Mochi (Apache-2.0), where it grew up
 as ``nodes/media`` + ``nodes/animation``.  See ``docs/DESIGN.md`` for
 what came across and what was deliberately left behind.
@@ -21,6 +27,7 @@ from __future__ import annotations
 
 __version__ = "0.3.0"
 
+from .avatar import open_body
 from .base import AnimationAdapter
 from .config import AnimationConfig
 from .frames import FrameBuffer
@@ -34,6 +41,7 @@ __all__ = [
     "FrameBuffer",
     "TOOLS",
     "make_animation_node",
+    "open_body",
     "play_animation",
     "play_media",
     "stop_animation",

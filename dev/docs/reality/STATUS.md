@@ -101,3 +101,23 @@ that path is verified working. It does not need procedural, video, or
 the tools.
 
 **As "the universal animation engine", no.** Half of it does not run.
+
+## The avatar engine arrives — November 22, 2026
+
+Jaeger Avatar's engine is moving into this module, to fill the `animation`
+slot as the one engine ([the plan](../20261122_avatar_engine_move.md)).
+`jaeger_animation/avatar/` holds the face controller, the face page server,
+the panel output and the player that moves the mouth with her voice, and
+`open_body(bundle)` is the slot's direct call beside `make_animation_node`.
+
+Run on November 22: this suite, 131 passed and 1 failed
+(`test_a_broken_pack_raises_rather_than_vanishing`, which fails on `master`
+too and was not touched). Jaeger Agent opened Mochi's bundle 0.3.3 through
+the slot and ran a scene for two (12 of 12 beats typed, 12 of 12 spoken
+across the scratch and real folders) and a typed conversation (14 of 14
+turns), sound muted. Mochi's `mochi_live.py` now runs this way, with this
+worktree installed in Mochi's environment; Mochi's own suite passes (226).
+
+Everything this module did before is untouched. The renderer and the bundle
+builders are still in JaegerAvatar, and the JP01 stand-in and the Jaeger
+Avatar app still use JaegerAvatar's own copy of these files.
