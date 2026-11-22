@@ -5,10 +5,8 @@ jager animation repo to it.. since it was already configues to be a module".
 It carries out the November 9 one-engine design
 (`JaegerAvatar/dev/docs/vision/20261109_one_engine_design.md`).
 
-**State of this plan (November 22, 2026, late morning):** steps 1 and 2 are
-done and run. Step 3 is done for Mochi (`mochi_live.py`) and not yet for the
-JP01 stand-in or the Jaeger Avatar app, which still use
-`JaegerAvatar/jaeger_avatar/embedded`. Steps 4 and 5 are not started.
+**State of this plan (November 22, 2026, afternoon):** steps 1 to 3 are done
+and run. Steps 4 and 5 are not started.
 Nothing is committed in any repo. Anything marked *(Claude's call)* was not
 decided by Jonathan.
 
@@ -113,14 +111,18 @@ Tests move with their code: `tests/test_device.py`, `test_agent_loop.py`,
    real fix turned out to be in Jaeger Agent (a pause is not the end of what
    they were saying; JaegerAvatar `dev/docs/reality/STATUS.md`, November 22).
    *Done: all suites pass; 12 of 12 long sentences answered once and whole.*
-3. **Switch the bodies.** *Mochi: done.* `Mochi/mochi_live.py` starts the
-   agent from `jaeger_agent.body` and gets its body from the slot, and this
-   worktree is installed in `Mochi/venv` (`pip install -e`, no dependencies
-   touched; `pip install -e ~/GITHUB/jaeger-module-animation --no-deps` puts
-   `master` back). *Not done:* the JP01 stand-in (`scripts/jp01_sim.py`) and
-   the Jaeger Avatar app, so `jaeger_avatar/embedded/` stays, and the two
-   copies of the moved files stay with it. The app needs the decision in
-   "Where each part runs" first.
+3. **Switch the bodies.** *Done, November 22.* Mochi (`mochi_live.py`), the
+   JP01 stand-in (`JaegerAvatar/scripts/jp01_sim.py`) and the Jaeger Avatar
+   app all run Jaeger Agent's own worker (`jaeger_agent.body`). Mochi and the
+   JP01 stand-in get their body from this module through the slot; this
+   worktree is installed in `Mochi/venv` and `JaegerAvatar/.agent-venv`
+   (`pip install -e`, no dependencies touched), and pinned in JaegerAvatar's
+   `requirements-agent.txt`. The agent's files are gone from
+   `jaeger_avatar/embedded/`, which keeps `control.py`, `server.py`,
+   `panel.py` and `link.py`. *Still two copies:* those four files, here and
+   there, until step 4. The app's page is its own body: its server runs on
+   Python 3.13 without Jaeger packages, so it uses JaegerAvatar's copy of
+   the controller and link, not this module.
 4. **Renderer and bundle builders move here.** Bundles become data only.
    Gate: a bundle built here is byte for byte the one built there.
 5. **Old internals.** Per the November 9 design: each format's Python
