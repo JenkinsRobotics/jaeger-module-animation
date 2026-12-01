@@ -7,6 +7,7 @@ const GRADIENTS = new Set(['createConicGradient','createRadialGradient']);
 export function validateVectorClip(data) {
   if(data?.schema!=='vector-clip/v1' || !Array.isArray(data.viewbox) || data.viewbox.length!==2 || !data.viewbox.every(n=>Number.isFinite(n)&&n>0&&n<=8192))throw Error('Invalid vector clip dimensions');
   if(!Array.isArray(data.commands)||data.commands.length>100000||!Array.isArray(data.drawings)||data.drawings.length>10000)throw Error('Invalid vector drawing tables');
+  if(data.ink_colors!==undefined&&(!Array.isArray(data.ink_colors)||data.ink_colors.length>16||data.ink_colors.some(c=>typeof c!=='string'||!/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(c))))throw Error('Invalid vector ink colors');
   for(const c of data.commands){
     if(!Array.isArray(c)||!(CALLS.has(c[0])||c[0]==='set'&&PROPS.has(c[1])))throw Error('Unsupported vector operation');
     const walk=v=>{if(typeof v==='number'&&!Number.isFinite(v))throw Error('Non-finite vector coordinate');if(Array.isArray(v))v.forEach(walk);};c.forEach(walk);
@@ -21,7 +22,7 @@ export function validateVectorClip(data) {
   return data;
 }
 
-export function drawVectorClip(ctx,data,name,time_s,width=ctx.canvas.width,height=ctx.canvas.height){
+export function drawVectorClip(ctx,data,name,time_s,width=ctx.canvas.width,height=ctx.canvas.height,options={}){
   const clip=data.clips[name]??data.clips[data.default_clip];
   const frame=Math.max(0,Math.min(clip.frames.length-1,Math.floor(Math.max(0,time_s)*clip.fps+1e-3)));
   const [vw,vh]=data.viewbox,s=Math.min(width/vw,height/vh),x=(width-vw*s)/2,y=(height-vh*s)/2;
@@ -32,6 +33,7 @@ export function drawVectorClip(ctx,data,name,time_s,width=ctx.canvas.width,heigh
     const [op,...args]=data.commands[id];
     if(op==='set'){
       let [key,value]=args;
+      if(options.ink&&['fillStyle','strokeStyle','shadowColor'].includes(key)&&data.ink_colors?.includes(value))value=options.ink;
       if(value&&typeof value==='object'){
         const grad=ctx[value.gradient](...value.args);for(const [at,color] of value.stops)grad.addColorStop(at,color);value=grad;
       }

@@ -1,4 +1,4 @@
-# Moved from JaegerAvatar (jaeger_avatar/packs.py) on November 30, 2026; until that copy is removed, a fix there is made here too.
+# Moved from JaegerAvatar; keep the app copy in sync until it imports this module.
 """Read and validate avatar/v1 without importing renderers or agent engines."""
 
 from __future__ import annotations
@@ -40,6 +40,9 @@ def check_vector_clip(path: Path) -> None:
     size = data.get('viewbox', [])
     if not isinstance(size, list) or len(size) != 2 or not all(type(n) in (int, float) and 0 < n <= 8192 for n in size):
         raise PackError('Invalid vector viewbox')
+    inks = data.get('ink_colors', [])
+    if not isinstance(inks, list) or len(inks) > 16 or any(not isinstance(c, str) or not re.fullmatch(r'#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})', c) for c in inks):
+        raise PackError('Invalid vector ink colors')
     commands, drawings, clips = (data.get(k) for k in ('commands', 'drawings', 'clips'))
     if not isinstance(commands, list) or len(commands) > 100000 or not isinstance(drawings, list) or len(drawings) > 10000:
         raise PackError('Invalid vector drawing tables')
@@ -155,6 +158,25 @@ def check_face_rig(rig: dict) -> None:
         for name in ('rest','closed','happy','sad','angry','evil','aa','ee','ih','oh','ou','f'):
             if not vector(rig['mouth']['poses'][name],26):
                 raise ValueError('mouth pose')
+        for poses in (eyes['poses'], rig['mouth']['poses']):
+            if len(poses) > 64 or any(not ID.fullmatch(k) or not vector(v,26) for k,v in poses.items()):
+                raise ValueError('additional face contour')
+        expressions, colors = rig.get('expressions', {}), rig.get('color_styles', {})
+        if not isinstance(expressions, dict) or not isinstance(colors, dict) or len(expressions) + len(colors) > 48:
+            raise ValueError('face styles')
+        for name, e in expressions.items():
+            if not ID.fullmatch(name) or not isinstance(e, dict) or e.get('eye') not in eyes['poses'] or e.get('mouth') not in rig['mouth']['poses'] or not number(e.get('duration_s')) or not .5 <= e['duration_s'] <= 60:
+                raise ValueError('expression preset')
+        valid_color = lambda c: isinstance(c, str) and re.fullmatch(r'#[0-9a-fA-F]{6}', c)
+        for name, c in colors.items():
+            if not ID.fullmatch(name) or name in expressions or not isinstance(c, dict) or c.get('mode') not in ('accent', 'solid', 'emotion', 'cycle'):
+                raise ValueError('color style')
+            if c['mode'] == 'solid' and not valid_color(c.get('color')):
+                raise ValueError('solid color')
+            if c['mode'] == 'emotion' and (not number(c.get('mix')) or not 0 <= c['mix'] <= 1):
+                raise ValueError('emotion color mix')
+            if c['mode'] == 'cycle' and (not isinstance(c.get('colors'), list) or not 2 <= len(c['colors']) <= 16 or not all(valid_color(v) for v in c['colors']) or not number(c.get('period_s')) or not .5 <= c['period_s'] <= 120):
+                raise ValueError('color cycle')
     except (KeyError, TypeError, ValueError) as exc:
         raise PackError(f'Incomplete vector face rig: {exc}') from exc
 
@@ -217,6 +239,8 @@ def presentation_references(presentation: dict):
                     yield asset[key]
     if presentation.get("render", {}).get("asset"):
         yield presentation["render"]["asset"]
+    if presentation.get("render", {}).get("performance_asset"):
+        yield presentation["render"]["performance_asset"]
     for expression in presentation.get("expressions", {}).values():
         if isinstance(expression, dict):
             for key in ("clips", "src", "asset"):
@@ -321,6 +345,8 @@ def load_pack(folder: Path, *, verify_sources: bool = False) -> dict:
                     raise PackError('Jaeger head representations require a pack-local rig asset')
                 rig = json.loads(local_path(root, render['asset']).read_text())
                 check_face_rig(rig)
+                if render.get('performance_asset'):
+                    check_vector_clip(local_path(root, render['performance_asset']))
             if render['adapter'] == 'vector-clip':
                 check_vector_clip(local_path(root, render.get('asset')))
             check_look(render)

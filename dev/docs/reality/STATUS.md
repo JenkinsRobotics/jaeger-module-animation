@@ -1,3 +1,22 @@
+# Head performance assets — December 1, 2026
+
+Version 0.6.0 adds optional pack-local `render.performance_asset` to jaeger-head.
+All three head views expose those vector clips as named actions; they support
+replacement, replay, seeking for authoring previews, and Stop. Speech interrupts
+a performance so the live phoneme rig remains responsive. The engine contains
+no Mochi or Jaeger performance geometry: assets and square layout are pack data.
+Pack-defined expression contours/presets and solid, emotion or cycling colours
+share the live face painter across all head views. Colour and eye expressions
+continue during speech; recorded performances yield to phonemes. Stop clears
+all temporary styles. Optional `ink_colors` lets neutral performance ink follow
+the live palette without tinting coloured details. The same asset validation
+is used by Avatar and Animation.
+
+Verified: expression/phoneme interpolation and all three head renderers with
+performance playback, Stop, live speech priority, colour cycling, expression
+expiry and reset. The previously timed-out screen-body test passes in isolation;
+full-catalog GPU smoke qualification below remains separate.
+
 # Vector performance assets — December 1, 2026
 
 The allowlisted `vector-clip` / `screen` renderer reads pack-local vector-clip/v1

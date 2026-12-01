@@ -66,6 +66,8 @@ def look_data(folder: Path, key: str | None = None) -> dict:
              "supported": rep["format"] == "avatar/rig-v1", "status": "Live rig"}
     if "controls" in presentation:
         entry["controls"] = presentation["controls"]
+    if render.get('performance_asset'):
+        entry['performanceAsset'] = asset_url(folder, local_path(local_path(folder, rep['root']), render['performance_asset']))
     if render.get("asset"):
         path = local_path(local_path(folder, rep["root"]), render["asset"])
         entry["asset"] = asset_url(folder, path)
