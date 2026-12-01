@@ -11,6 +11,7 @@ A clip-style look (pictures, sprites, GIFs, video, bitmaps, math) is drawn by th
 rig) by the renderer page, in the host's own window (body.serve()) or in a hidden browser. Either way the frames
 land in the same channel, and nothing is drawn while nobody reads it.
 """
+import math
 import threading
 from pathlib import Path
 
@@ -30,6 +31,7 @@ from .view import HiddenView
 
 OFFERS = ("emotions", "reactions", "actions")
 MOST_OFFERS, LONGEST_NAME = 200, 64
+POINTER_MS = 900                     # how long she keeps looking where the pointer last was
 PAGE_LOADS_S = 20                    # how long a live look's page is given to load its model and say what it offers
 ACTIVITY = {"thinking": "thinking", "listening": "listening", "error": "confused", "failed": "confused"}   # what the speaker is doing -> the feeling shown, as bundles map it
 
@@ -68,6 +70,11 @@ class PackBody(Body):
         self.faces = []
         self.server = HostServer(self.folder.parent, {self.folder.name} | shared, lambda: look_data(self.folder, self.key) if self.live else None,
                                  self.controller, self.channel, self._offered, self.audio)
+        self.view = {"turn": 0.0, "full": False, "zoom": 1.0}     # the framing she is shown with (web/host/framing.js)
+        self.view_can = {"turn": False, "full": False}            # what this look's renderer can do with it; its page says
+        if self.live:                                    # her window's pointer and framing bar reach her through her own server
+            self.server.view = lambda: {**self.view, "can": self.view_can}
+            self.server.pointer, self.server.frame = self.point, self.frame
         self._offered_at = threading.Event()             # set when a live look's page has said what it offers
         self._started = self._shown = False
         self._clips = self._view = None
@@ -81,6 +88,9 @@ class PackBody(Body):
         if "emotions" in given and "neutral" not in given["emotions"]:
             given["emotions"].insert(0, "neutral")       # the state at rest is always one she can be in
         self.manifest["capabilities"] = {**self.manifest["capabilities"], **given}   # replaced whole: a reader never sees it half changed
+        can = offers.get("view")
+        if isinstance(can, dict):
+            self.view_can = {"turn": can.get("turn") is True, "full": can.get("full") is True}
         if offers.get("renderer") in ("webgpu", "webgl", "canvas"):
             self.renderer = offers["renderer"]           # what the page is drawing with, as it found the machine
         self._offered_at.set()
@@ -105,6 +115,28 @@ class PackBody(Body):
         choices = self.look.mouth_states or self.look.expressions[emotion].get('clips', {})
         mouth = discrete_mouth(state, choices, self.look.default_mouth) if isinstance(choices, dict) else self.look.default_mouth
         return command_for(self.look, emotion, mouth)
+
+    def frame(self, turn=None, full=None, zoom=None):
+        """Set the framing: turn (radians: 0 front, 1.5708 side, 3.14159 back), full (whole body), zoom (1 to 4).
+        Only what is given changes. It is how she is seen, not what she does: her state is untouched."""
+        number = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)   # noqa: E731
+        if turn is not None and not (number(turn) and -math.tau <= turn <= math.tau):
+            raise ValueError("turn is an angle in radians, within one whole turn either way")
+        if full is not None and not isinstance(full, bool):
+            raise ValueError("full is true or false")
+        if zoom is not None and not (number(zoom) and 1 <= zoom <= 4):
+            raise ValueError("zoom is from 1 to 4")
+        self.view = {"turn": self.view["turn"] if turn is None else float(turn), "full": self.view["full"] if full is None else full,
+                     "zoom": self.view["zoom"] if zoom is None else float(zoom)}
+        return self.view
+
+    def point(self, x, y):
+        """The pointer over her window, from -1 to 1 each way (up and right positive): she looks there for a moment.
+        It is a gaze command like any other, so the next one from whoever drives her replaces it."""
+        number = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)   # noqa: E731
+        if not (number(x) and number(y)):
+            raise ValueError("The pointer is two numbers")
+        return self.control("gaze", [max(-1.0, min(1.0, float(x))), max(-1.0, min(1.0, float(y)))], POINTER_MS)
 
     @property
     def page(self):

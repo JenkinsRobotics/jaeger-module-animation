@@ -1,10 +1,12 @@
 // A stream, shown: the plainest reader of a channel. It reads the same wire frames a robot's display driver does
 // (8 bytes: width, height, frame number; then RGB rows) and paints them, pixel for pixel. ?token= is the body's.
 import { frames } from './frames.js';
+import { mountTools } from '../stage/tools.js';
 
 const screen = document.querySelector('#screen'), note = document.querySelector('#note'), g = screen.getContext('2d');
 const token = encodeURIComponent(new URLSearchParams(location.search).get('token') ?? '');
 let shown = 0, since = performance.now();
+mountTools(new URLSearchParams(location.search).get('token') ?? '');   // she follows the pointer; the bar sets her framing
 
 for await (const { width, height, rgb } of frames(`/stream?token=${token}`)) {
   if (!width) continue;                              // no picture yet

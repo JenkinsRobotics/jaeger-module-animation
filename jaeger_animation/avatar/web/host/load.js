@@ -1,4 +1,5 @@
 // A look, from the pack data the engine hands over, to a renderer drawing in the pane.
+import { can } from './framing.js';
 import { charactersFromPacks } from '../pack-library.js';
 import { controlsOf } from '../controls.js';
 import { MOVES } from '../motion.js';
@@ -26,5 +27,5 @@ export async function loadLook(pane, pack) {
   if (face.stage?.loadError) throw new Error(face.stage.loadError);
   const renderer = face.stage?.api ?? face.api ?? (face.gl ? 'webgl' : 'canvas');   // what draws this look: webgpu, webgl, or a 2D canvas
   const offers = controlsOf(character.rep, { led: character.led, moves: character.moves ? Object.keys(MOVES) : [], poses: face.poses ?? [] });
-  return { character, face, offers: { ...offers, renderer } };
+  return { character, face, offers: { ...offers, renderer, view: can(face) } };
 }

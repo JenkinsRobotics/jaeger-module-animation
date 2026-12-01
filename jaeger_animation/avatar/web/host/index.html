@@ -3,7 +3,7 @@
 <style>
   html, body { margin: 0; background: #000; overflow: hidden; }
   .pane { position: relative; overflow: hidden; background: #000; }
-  .pane canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .pane canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transform: scale(var(--zoom, 1)); transform-origin: 50% 42%; }
   body[data-bg=green] .pane .bgl, body[data-bg=clear] .pane .bgl { display: none; }   /* a keyed background has no room behind her */
   #out { display: none; }
 </style>

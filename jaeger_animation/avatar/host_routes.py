@@ -5,6 +5,7 @@
     /packs/<pack>/<file>                 the body's own pack files (models, pictures), read-only
     /look.json   /state                  what the page draws, and the controller's state (+ `readers`)
     POST /frame?w=&h=   /status  /offers the page's frames, how it is going, and what its look can be told
+    POST /pointer {x, y}   /view {turn, full, zoom}   from her window: where the pointer is, and the framing chosen
     /stream                              the channel, as wire frames, for any reader on this machine
     /audio                               her voice, as wire chunks (audio.py), beside it
 
@@ -73,7 +74,8 @@ def handler(owner):
             if route.path == "/look.json":
                 data = owner.look()
                 return self.reply(200, json.dumps(data).encode()) if data else self.reply(404, b'{"error":"this body has no page"}')
-            self.reply(200, json.dumps({**owner.controller.snapshot(), "readers": owner.channel.readers}).encode())
+            view = getattr(owner, "view", None)            # the framing a live look is shown with, when this body has one
+            self.reply(200, json.dumps({**owner.controller.snapshot(), "readers": owner.channel.readers, **({"view": view()} if view else {})}).encode())
 
         def pack_file(self, relative):
             try:
@@ -103,7 +105,7 @@ def handler(owner):
             route = urlparse(self.path)
             if not self.ours():
                 return
-            if route.path not in ("/frame", "/status", "/offers"):
+            if route.path not in ("/frame", "/status", "/offers", "/pointer", "/view"):
                 return self.reply(404, b'{"error":"no such route"}')
             if not self.allowed(route):
                 return
@@ -118,6 +120,12 @@ def handler(owner):
                     if (int(q.get("w", ["0"])[0]), int(q.get("h", ["0"])[0])) != (owner.channel.width, owner.channel.height):
                         raise ValueError(f"This stream is {owner.channel.width} x {owner.channel.height}")
                     owner.channel.put(body)
+                elif route.path in ("/pointer", "/view"):
+                    told = getattr(owner, "pointer" if route.path == "/pointer" else "frame", None)
+                    given = json.loads(body)
+                    if told is None or not isinstance(given, dict):
+                        raise ValueError("This body takes no pointer or framing")
+                    told(**given)
                 elif route.path == "/status":
                     owner.channel.status = body.decode("utf-8", "replace")[:500]
                 else:

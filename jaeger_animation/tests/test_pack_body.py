@@ -324,3 +324,43 @@ def test_bitmap_clip_pack_changes_pixels_for_speech_and_closure(tmp_path, opened
         wait_for(False)
     finally:
         reader.close()
+
+
+def test_framing_is_how_she_is_seen_and_is_checked(opened):
+    body = opened(pack=CATALOG / "maya", width=8, height=8)
+    assert body.view == {"turn": 0.0, "full": False, "zoom": 1.0}
+    assert body.frame(turn=1.5708, zoom=2) == {"turn": 1.5708, "full": False, "zoom": 2.0}
+    assert body.frame(full=True)["turn"] == 1.5708                       # only what is given changes
+    for bad in (dict(turn="left"), dict(turn=99), dict(full=1), dict(zoom=0.5), dict(zoom=9), dict(zoom=float("nan"))):
+        with pytest.raises(ValueError):
+            body.frame(**bad)
+    assert body.view == {"turn": 1.5708, "full": True, "zoom": 2.0}
+    assert body.controller.snapshot()["emotion"] == "neutral"            # her state is not her framing
+
+
+def test_the_pointer_over_her_window_is_a_glance(opened):
+    body = opened(pack=CATALOG / "maya", width=8, height=8)
+    assert body.point(0.5, -0.25) == {"ok": True}
+    assert body.controller.snapshot()["gaze"] == [0.5, -0.25]
+    body.point(7, -7)
+    assert body.controller.snapshot()["gaze"] == [1.0, -1.0]              # held to the edge of the window
+    with pytest.raises(ValueError):
+        body.point("left", 0)
+
+
+def test_her_window_reaches_her_only_with_her_token(opened):
+    body = opened(pack=CATALOG / "maya", width=8, height=8)
+    body.server.start()
+    assert post(body.server.address("/view"), b'{"turn": 0.65, "zoom": 1.5}') == 200
+    assert (body.view["turn"], body.view["zoom"]) == (0.65, 1.5)
+    assert post(body.server.address("/pointer"), b'{"x": 0.2, "y": 0.1}') == 200
+    assert body.controller.snapshot()["gaze"] == [0.2, 0.1]
+    for bad in (b'{"zoom": 99}', b'{"colour": "red"}', b'[1, 2]', b'not json'):
+        assert post(body.server.address("/view"), bad) == 400
+    assert post(body.server.address("/view").replace(body.server.token, "wrong"), b'{"zoom": 2}') == 403
+    import json
+    with urllib.request.urlopen(body.server.address("/state"), timeout=5) as reply:
+        assert json.loads(reply.read())["view"] == {"turn": 0.65, "full": False, "zoom": 1.5, "can": {"turn": False, "full": False}}
+    clip = opened(pack=CATALOG / "orbs", width=8, height=8)
+    clip.server.start()
+    assert post(clip.server.address("/view"), b'{"zoom": 2}') == 400       # a clip look has no framing to set

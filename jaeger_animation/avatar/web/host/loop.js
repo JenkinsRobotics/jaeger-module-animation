@@ -4,6 +4,7 @@ import { Rig } from '../rig.js';
 import { apply } from './state.js';
 import { act } from './acts.js';
 import { composite } from './composite.js';
+import { frame } from './framing.js';
 
 const BACKGROUNDS = { green: '#00b140' };
 
@@ -20,10 +21,11 @@ export function run({ character, face, pane, out, fps, link }) {
       if (state?.readers) {                      // with nobody reading, nothing is drawn
         apply(rig, state, seen, doAct, () => face.stop?.());
         rig.tick(dt);
+        const zoom = frame(face, pane, state.view);   // how whoever is watching has chosen to see her
         const W = pane.clientWidth, H = pane.clientHeight;
         if (!face.gl) { const c = face.c; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } }
         face.draw(rig, W, H, dt);
-        if (!link.busy) link.frame(out.width, out.height, composite(pane, out, BACKGROUNDS[document.body.dataset.bg]));
+        if (!link.busy) link.frame(out.width, out.height, composite(pane, out, BACKGROUNDS[document.body.dataset.bg], zoom));
         if (failing) { failing = ''; link.status(''); }
       }
     } catch (error) {                            // one bad frame is reported and the next is tried: the stream does not freeze

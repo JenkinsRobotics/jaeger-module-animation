@@ -1,0 +1,8 @@
+/* The framing bar in the avatar's window: small round buttons in the top corner (an app often puts its own in the bottom ones), plain until the pointer is over the window. */
+.stage-tools { position: fixed; right: 12px; top: 12px; z-index: 10; display: flex; gap: 6px; opacity: .35; transition: opacity .15s; }
+html:hover .stage-tools, .stage-tools:focus-within { opacity: 1; }
+.stage-tools button { min-width: 30px; height: 30px; padding: 0 8px; border-radius: 15px; border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(20, 26, 38, .78); color: #d9deea; font: 600 12px system-ui, sans-serif; cursor: pointer; backdrop-filter: blur(6px); }
+.stage-tools button:hover { background: rgba(40, 50, 70, .9); }
+.stage-tools button[aria-pressed=true] { background: #3b82f6; border-color: #3b82f6; color: #fff; }
+.stage-tools button:focus-visible { outline: 2px solid #7fb0ff; outline-offset: 2px; }
