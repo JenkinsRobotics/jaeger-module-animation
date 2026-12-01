@@ -7,6 +7,7 @@ are the older engine and stay until their users have moved.
 """
 from pathlib import Path
 
+from .asset_body import AssetBody
 from .body import Body, Player, Speaker, open_body, track, verify
 from .control import Controller, ControlError
 from .looks import looks, open_look
@@ -16,4 +17,4 @@ from .server import RuntimeServer
 
 WEB = Path(__file__).resolve().parent / "web"   # the renderers and the host page, as files a loopback server hands to a browser
 
-__all__ = ["WEB", "Body", "ControlError", "Controller", "PackError", "Panel", "Player", "RuntimeServer", "Speaker", "looks", "open_body", "open_look", "track", "verify"]
+__all__ = ["WEB", "AssetBody", "Body", "ControlError", "Controller", "PackError", "Panel", "Player", "RuntimeServer", "Speaker", "looks", "open_body", "open_look", "track", "verify"]
