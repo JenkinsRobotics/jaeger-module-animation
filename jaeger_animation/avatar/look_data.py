@@ -15,6 +15,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from .looks import read_pack
+from .character import dynamics
 from .packs import SCREEN_LOOK, PackError, local_path, screen_look
 
 PICTURES, VIDEOS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}, {".mp4", ".webm"}
@@ -75,5 +76,5 @@ def look_data(folder: Path, key: str | None = None) -> dict:
         raise PackError(f"{pack['avatar']}/{key} has nothing the renderer page can draw")
     return {"id": pack["avatar"], "name": pack["name"], "description": pack.get("description", ""),
             "defaultProfile": pack.get("default_profile"), "defaultRepresentation": key,
-            "profiles": [{"id": name, "character": profile["character"]} for name, profile in pack.get("profiles", {}).items()],
+            "profiles": [{"id": name, "character": profile["character"], "dynamics": dynamics(profile["character"])} for name, profile in pack.get("profiles", {}).items()],
             "representations": [entry]}

@@ -2,9 +2,8 @@
 // is applied, so ten changes between two frames leave the last one and nothing queues.
 // `seen` is this page's memory of what it has already acted on: {session, reaction, act, stop, gaze}.
 
-// The engine gives the mouth as one opening, 0 to 1, while she speaks. The rig's voice has more shape than that
-// (wide, round, teeth); those stay at rest until the engine's stream carries them.
-export const mouth = state => state.speaking ? { open: state.jaw, wide: 0, round: 0, teeth: 0, energy: state.jaw, pitch: 0, shut: 0, tuck: 0 } : null;
+// Optional normalized vowel weights keep older jaw-only producers compatible.
+export const mouth = state => state.speaking ? { open: state.jaw, wide: state.wide ?? 0, round: state.round ?? 0, teeth: state.teeth ?? 0, energy: state.jaw, pitch: 0, shut: 0, tuck: 0 } : null;
 
 export function apply(rig, state, seen, act) {
   if (state.session !== seen.session) Object.assign(seen, { session: state.session, reaction: state.reaction_seq ?? 0, act: state.act_seq ?? 0, stop: state.stop_seq ?? 0, gaze: '' });

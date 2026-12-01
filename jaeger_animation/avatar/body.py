@@ -48,6 +48,34 @@ def track(samples, rate, marks=(), cues=(), hop_s=HOP_S):
     return steps
 
 
+def mouth_shapes(samples, rate, marks=(), hop_s=HOP_S):
+    """Audio-derived vowel weights, plus the voice's timed lip/teeth marks.
+
+    These are presentation weights, not a phoneme recognizer. Low frequency
+    vowels round the mouth, higher formants widen it. Closure marks override
+    the spectrum; f/v marks expose teeth. Silence always returns to rest.
+    """
+    samples = np.asarray(samples, dtype=np.float32).reshape(-1)
+    hop = max(1, int(rate * hop_s))
+    result = []
+    for i in range(max(len(samples) // hop, 1)):
+        t = i * hop / rate
+        window = samples[i * hop:(i + 1) * hop]
+        shape = dict(wide=0.0, round=0.0, teeth=0.0)
+        closed = any(a <= t < b and kind == 'p' for a, b, kind in marks)
+        if len(window) and not closed and np.sqrt(np.mean(window ** 2)) > 0.001:
+            spectrum = abs(np.fft.rfft(window * np.hanning(len(window)))) ** 2
+            hz = np.fft.rfftfreq(len(window), 1 / rate)
+            low = float(spectrum[(hz >= 200) & (hz < 1000)].sum())
+            high = float(spectrum[(hz >= 1000) & (hz < 3500)].sum())
+            total = low + high
+            if total > 1e-10:
+                shape.update(wide=round(high / total, 3), round=round(low / total, 3))
+            shape['teeth'] = float(any(a <= t < b and kind == 'f' for a, b, kind in marks))
+        result.append(shape)
+    return result
+
+
 class Speaker:
     """This computer's speaker. A robot gives its own: anything with play(samples, rate) (which returns at once) and stop()."""
     def play(self, samples, rate):
@@ -105,6 +133,7 @@ class Player:
             playing = self.playing
             self._settle()
         if playing and self.speaker: self.speaker.stop()
+        self._tell('speaking', False, 1000)
 
     def close(self):
         self.stop(); self.clips.put(None)
@@ -121,12 +150,14 @@ class Player:
                 self.playing = True
             if self.speaker: self.speaker.play(samples, rate)
             start, spoke = time.monotonic() + self.delay_s, False
-            for t, mouth, calls in [*track(samples, rate, marks, cues), (len(samples) / rate, None, [])]:
+            shapes = mouth_shapes(samples, rate, marks)
+            for index, (t, mouth, calls) in enumerate([*track(samples, rate, marks, cues), (len(samples) / rate, None, [])]):
                 while turn == self.turn and (left := start + t - time.monotonic()) > 0: time.sleep(min(left, 0.05))
                 if turn != self.turn: break
                 for call in calls: self.cue(call)
                 if mouth is not None:
                     self._tell('speaking', True, 1000); self._tell('jaw', mouth, 300); spoke = True
+                    for key, value in shapes[index].items(): self._tell(key, value, 300)
             if spoke: self._tell('speaking', False, 1000)
             with self.lock:
                 self.playing = False

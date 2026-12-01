@@ -19,6 +19,7 @@ from .audio import AudioChannel, Tee
 from .body import Body, Player
 from .clip_player import ClipPlayer
 from .control import Controller
+from .character import dynamics
 from .host_server import HostServer
 from .look_data import look_data
 from .looks import open_from, read_pack
@@ -57,7 +58,7 @@ class PackBody(Body):
         emotions = ["neutral"] + [name for name in (self.look.expressions if self.look else ()) if name != "neutral"]
         voice = (self.sheet.get("identity") or {}).get("voice_id")
         self.manifest = {"avatar": data["avatar"], "name": data["name"], "version": data["version"],
-                         "character": {"voice": voice} if voice else {},   # her persona's words are built by whoever gives her a mind, from `sheet`
+                         "character": {**({"voice": voice} if voice else {}), "dynamics": dynamics(self.sheet)},   # her persona's words are built by whoever gives her a mind, from `sheet`
                          "capabilities": {"emotions": emotions, "reactions": [], "actions": [], "clips": {}}}
         self.controller = Controller(self.manifest)
         self.on_cue = lambda call: None

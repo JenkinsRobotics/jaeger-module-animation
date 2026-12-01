@@ -134,3 +134,20 @@ worktree installed in Mochi's environment; Mochi's own suite passes (226).
 Everything this module did before is untouched. The renderer and the bundle
 builders are still in JaegerAvatar, and the JP01 stand-in and the Jaeger
 Avatar app still use JaegerAvatar's own copy of these files.
+
+
+## Shared robot screen support — December 1, 2026
+
+Development version 0.4.0 adds public animation-slot helpers for pack discovery,
+asset bodies and motion-script validation. JaegerAgent now owns Mochi's launcher
+and project UI; the animation engine continues to own all body rendering and
+stream production.
+
+The common audio Player supplies normalized `wide`, `round` and `teeth` mouth
+weights beside `jaw`, with silence, interruption and timed lip-mark handling.
+The live host accepts these optional avatar-state/v1 fields; older producers
+remain compatible. Pack bodies now expose presentation dynamics using Avatar's
+existing trait/energy rules. No physical LED/NeoPixel channel protocol changed.
+
+Validation: 190 regular tests passed. The separate slow catalog test also
+passed, rendering all 112 looks in 102 seconds. No physical panel was driven.

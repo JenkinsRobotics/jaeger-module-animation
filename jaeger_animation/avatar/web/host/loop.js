@@ -9,6 +9,7 @@ const BACKGROUNDS = { green: '#00b140' };
 
 export function run({ character, face, pane, out, fps, link }) {
   const rig = new Rig(), seen = {}, step = 1000 / fps;
+  rig.energy = character.pack.profiles.find(p => p.id === character.profileId)?.dynamics ?? 1;
   const doAct = name => act(rig, face, character, name);
   let state = null, asking = false, last = performance.now(), due = last, failing = '';
   const ask = async () => { if (asking) return; asking = true; state = await link.state() ?? state; asking = false; };

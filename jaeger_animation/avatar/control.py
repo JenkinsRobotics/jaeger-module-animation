@@ -34,8 +34,8 @@ class Controller:
     def _reset(self):
         self.state={'stop_seq':self.state['stop_seq'],'emotion':'neutral','reaction':'','reaction_seq':0,'gaze':[0,0],
                     'clip':'','clip_seq':0,'clip_started_at_ms':0,'clip_until_ms':0,
-                    'speaking':False,'jaw':0,'emotion_until_ms':0,'gaze_until_ms':0,
-                    'jaw_until_ms':0,'speaking_until_ms':0,'reaction_until_ms':0,
+                    'speaking':False,'jaw':0,'wide':0,'round':0,'teeth':0,'emotion_until_ms':0,'gaze_until_ms':0,
+                    'wide_until_ms':0,'round_until_ms':0,'teeth_until_ms':0,'jaw_until_ms':0,'speaking_until_ms':0,'reaction_until_ms':0,
                     'act':'','act_seq':0,'act_until_ms':0,
                     'speak':None,'speak_seq':0,'speak_started_at_ms':0,'speak_until_ms':0}
 
@@ -78,10 +78,11 @@ class Controller:
             elif op=='speaking':
                 if not isinstance(v,bool):raise ControlError('Speaking must be boolean')
                 self.state.update(speaking=v,speaking_until_ms=until)
-                if not v:self.state['jaw']=0;self.state['jaw_until_ms']=0
-            elif op=='jaw':
-                if not numeric(v) or not 0<=v<=1:raise ControlError('Jaw must be normalized')
-                self.state.update(jaw=v,jaw_until_ms=until)
+                if not v:
+                    for key in ('jaw', 'wide', 'round', 'teeth'): self.state[key]=0; self.state[key+'_until_ms']=0
+            elif op in ('jaw', 'wide', 'round', 'teeth'):
+                if not numeric(v) or not 0<=v<=1:raise ControlError('Mouth shape must be normalized')
+                self.state.update({op:v,op+'_until_ms':until})
             elif op=='stop':
                 if v is not None:raise ControlError('Stop has no value')
                 self._reset();self.state['stop_seq']=seq
@@ -92,8 +93,9 @@ class Controller:
     def snapshot(self):
         with self.lock:
             now=self.clock();s=dict(self.state)
-            for key,default in [('emotion','neutral'),('reaction',''),('gaze',[0,0]),('speaking',False),('jaw',0),('clip',''),('act',''),('speak',None)]:
+            for key,default in [('emotion','neutral'),('reaction',''),('gaze',[0,0]),('speaking',False),('jaw',0),('wide',0),('round',0),('teeth',0),('clip',''),('act',''),('speak',None)]:
                 if now>=s[key+'_until_ms']:s[key]=default
-            if not s['speaking']:s['jaw']=0
+            if not s['speaking']:
+                for key in ('jaw', 'wide', 'round', 'teeth'): s[key]=0
             return {'schema':'avatar-state/v1','avatar':self.manifest['avatar'],'session':self.session,
                     'seq':self.sequence,'server_time_ms':now,**s}

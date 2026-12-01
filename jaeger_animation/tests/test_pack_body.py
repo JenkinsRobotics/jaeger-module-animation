@@ -136,7 +136,7 @@ def test_a_refused_size_leaves_nothing_running():
 
 def test_who_she_is_comes_from_her_pack(opened):
     body = opened(pack=CATALOG / "mochi", representation="mochi", width=4, height=4)
-    assert body.name == "Mochi" and body.character == {"voice": "af_nicole"}
+    assert body.name == "Mochi" and body.character == {"voice": "af_nicole", "dynamics": 1.33}
     assert body.sheet["identity"]["voice_id"] == "af_nicole"
     assert set(body.activity.values()) <= set(body.offers["emotions"])
 
@@ -215,9 +215,10 @@ def test_a_missing_model_is_reported_not_black(opened, tmp_path):
 @pytest.mark.gpu
 @pytest.mark.slow
 def test_every_look_in_the_catalog_gives_a_picture():
-    failures, drawn, worn = [], 0, []
+    failures, drawn, worn, expected = [], 0, [], 0
     for manifest in sorted(CATALOG.glob("*/avatar.yaml")):
         for row in looks(manifest.parent):
+            expected += 1
             name = f"{row['pack']}/{row['key']}"
             if row["format"] == "avatar/screen-look-v1":
                 worn.append(name)
@@ -239,7 +240,7 @@ def test_every_look_in_the_catalog_gives_a_picture():
                     body.close()
     print(f"\n{drawn} looks drew a picture, {len(worn)} of them screen looks worn by a screen body: {worn}")
     assert not failures, "\n".join(failures)
-    assert drawn == 109
+    assert expected > 0 and drawn == expected
 
 
 @pytest.mark.gpu
