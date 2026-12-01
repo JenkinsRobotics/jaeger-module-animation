@@ -29,6 +29,54 @@ class PackError(ValueError):
     """An unsupported or incomplete portable pack."""
 
 
+def check_vector_clip(path: Path) -> None:
+    """A bounded drawing vocabulary, with no script or external resource references."""
+    if path.stat().st_size > 16_000_000:
+        raise PackError('Vector clip asset exceeds 16 MB')
+    data = json.loads(path.read_text())
+    check_data(data)
+    if not isinstance(data, dict) or data.get('schema') != 'vector-clip/v1':
+        raise PackError('Expected vector-clip/v1')
+    size = data.get('viewbox', [])
+    if not isinstance(size, list) or len(size) != 2 or not all(type(n) in (int, float) and 0 < n <= 8192 for n in size):
+        raise PackError('Invalid vector viewbox')
+    commands, drawings, clips = (data.get(k) for k in ('commands', 'drawings', 'clips'))
+    if not isinstance(commands, list) or len(commands) > 100000 or not isinstance(drawings, list) or len(drawings) > 10000:
+        raise PackError('Invalid vector drawing tables')
+    calls = set('arc beginPath bezierCurveTo clip closePath ellipse fill fillRect fillText lineTo moveTo quadraticCurveTo rect restore rotate roundRect save scale setTransform stroke translate'.split())
+    props = set('fillStyle font globalAlpha globalCompositeOperation lineCap lineJoin lineWidth shadowBlur shadowColor strokeStyle textAlign textBaseline'.split())
+    for c in commands:
+        if not isinstance(c, list) or not c or not isinstance(c[0], str) or not (c[0] in calls or c[0] == 'set' and len(c) == 3 and isinstance(c[1], str) and c[1] in props):
+            raise PackError('Unsupported vector drawing operation')
+        if c[0] == 'set' and isinstance(c[2], dict):
+            g = c[2]
+            if g.get('gradient') not in ('createConicGradient', 'createRadialGradient') or not isinstance(g.get('args'), list) or not isinstance(g.get('stops'), list):
+                raise PackError('Invalid vector gradient')
+    for d in drawings:
+        if not isinstance(d, list) or len(d) > 20000:
+            raise PackError('Invalid vector drawing')
+        depth = 0
+        for index in d:
+            if type(index) is not int or not 0 <= index < len(commands):
+                raise PackError('Missing vector command')
+            op = commands[index][0]
+            depth += 1 if op == 'save' else -1 if op == 'restore' else 0
+            if depth < 0:
+                raise PackError('Unbalanced vector state')
+        if depth:
+            raise PackError('Unbalanced vector state')
+    if not isinstance(clips, dict) or not 0 < len(clips) <= 200 or data.get('default_clip') not in clips:
+        raise PackError('Missing vector clip')
+    for name, clip in clips.items():
+        if not ID.fullmatch(name) or len(name) > 64 or not isinstance(clip, dict):
+            raise PackError('Invalid vector clip name')
+        duration, fps, frames = (clip.get(k) for k in ('duration_s', 'fps', 'frames'))
+        if type(duration) not in (int, float) or not 0 < duration <= 600 or type(fps) not in (int, float) or not 0 < fps <= 120:
+            raise PackError('Invalid vector timeline')
+        if not isinstance(frames, list) or len(frames) != math.ceil(duration * fps) or any(type(i) is not int or not 0 <= i < len(drawings) for i in frames):
+            raise PackError('Missing vector drawing')
+
+
 def read_yaml(path: Path) -> dict:
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
@@ -69,6 +117,46 @@ def check_data(value: object) -> None:
 LOOK_FILTERS = {"hue", "saturate", "brightness", "contrast", "sepia", "grayscale"}
 LOOK_COLOURS = {"hairTip", "ring", "brow", "lash", "cloth", "clothSh", "rim"}
 LOOK_PAIRS = {"skin", "hair", "iris"}  # [light, shadow]
+
+
+def check_face_rig(rig: dict) -> None:
+    """Data-only vector head rig, kept with the character that owns it."""
+    check_data(rig)
+    if not isinstance(rig, dict) or rig.get('schema') != 'vector-face-rig/v1' or rig.get('units') != 256:
+        raise PackError('Unsupported vector face rig (256-unit vector-face-rig/v1 required)')
+    def number(x):
+        return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+    def vector(v, n): return isinstance(v, list) and len(v) == n and all(number(x) for x in v)
+    try:
+        for name in ('shell', 'horn', 'screen', 'crest', 'ear'):
+            commands = rig['paths'][name]
+            if not isinstance(commands, list) or not commands:
+                raise ValueError('empty path')
+            for command in commands:
+                if not isinstance(command, list) or not command or command[0] not in {'M','L','C','Q','Z'}:
+                    raise ValueError('path command')
+                if not vector(command[1:], {'M':2,'L':2,'C':6,'Q':4,'Z':0}[command[0]]):
+                    raise ValueError('path coordinates')
+        if not all(number(rig['faceBounds'][k]) for k in ('x','y','w','h')) or min(rig['faceBounds']['w'],rig['faceBounds']['h']) <= 0:
+            raise ValueError('face bounds')
+        if not all(re.fullmatch(r'#[0-9a-fA-F]{6}', rig['palette'][k]) for k in ('shell','face','screen','outline','accent')):
+            raise ValueError('palette')
+        eyes = rig['eyes']
+        if not vector(eyes['centres'],2) or not vector(eyes['gaze'],2) or not number(eyes['y']):
+            raise ValueError('eyes')
+        for name in ('neutral','happy','angry','sad','sleepy','surprised','love','evil'):
+            if not vector(eyes['poses'][name],26):
+                raise ValueError('eye contour')
+        effects = rig['effects']
+        if not all(number(effects[k]) and 0 <= effects[k] <= 10 for k in ('glow_radius','glow_opacity','edge_width','accent_mix')):
+            raise ValueError('face effects')
+        if not vector(rig['mouth']['centre'],2):
+            raise ValueError('mouth centre')
+        for name in ('rest','closed','happy','sad','angry','evil','aa','ee','ih','oh','ou','f'):
+            if not vector(rig['mouth']['poses'][name],26):
+                raise ValueError('mouth pose')
+    except (KeyError, TypeError, ValueError) as exc:
+        raise PackError(f'Incomplete vector face rig: {exc}') from exc
 
 
 def screen_look(root: Path, render: dict) -> dict:
@@ -221,12 +309,20 @@ def load_pack(folder: Path, *, verify_sources: bool = False) -> dict:
                 "nori-3d": {"astro", "cube", "droid", "human", "truth"},
                 "jaeger-study": {'daft_punk_2', 'tars', 'kamina', 'jarvis', 'eve', 'patric', 'helldiver', 'anakin_skywalker', 'glados', 'daft_punk_1', 'simon', 'hal_9000', 'paul_atreides', 'eren_yeager', 'bender', 'lelouch'},
                 "jaeger-head": {"2d", "3d", "led"},
+                "vector-clip": {"screen"},
                 "nori-led": {"mochi", "visor"}, "kin-momo": {"momo", "jp01"},
             }
             if render.get("preset") not in presets.get(render.get("adapter"), set()):
                 raise PackError("Unknown built-in avatar rig or preset")
             if render["adapter"].endswith("vrm") and not render.get("asset"):
                 raise PackError("VRM representations require a model asset")
+            if render['adapter'] == 'jaeger-head':
+                if not render.get('asset'):
+                    raise PackError('Jaeger head representations require a pack-local rig asset')
+                rig = json.loads(local_path(root, render['asset']).read_text())
+                check_face_rig(rig)
+            if render['adapter'] == 'vector-clip':
+                check_vector_clip(local_path(root, render.get('asset')))
             check_look(render)
         check_controls(presentation)
         for relative in presentation_references(presentation):

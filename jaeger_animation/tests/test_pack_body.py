@@ -252,3 +252,75 @@ def test_a_three_js_look_draws_with_webgpu_and_with_webgl_when_asked(opened):
         assert body.renderer in least and body.status == ""
     with pytest.raises(ValueError):
         open_body(pack=CATALOG / "jp01", gpu="vulkan")
+
+
+def test_sprite_pack_mouth_rows_follow_speech_and_closure(opened):
+    body = opened(pack=CATALOG / 'emotes', representation='mochi', width=64, height=64)
+    resting = body._expression()
+    body.control('speaking', True)
+    body.control('jaw', .8)
+    talking = body._expression()
+    assert talking[2]['cell'] != resting[2]['cell']
+    body.control('shut', 1)
+    assert body._expression() == resting
+
+
+def test_procedural_pack_receives_mouth_without_restarting_script(tmp_path):
+    import threading
+    from jaeger_animation.avatar.clip_player import ClipPlayer
+    from jaeger_animation.avatar.stream import Channel
+    script = tmp_path / 'face.py'
+    script.write_text('''from jaeger_animation.adapters.math_adapter import MathScript
+class Face(MathScript):
+    def on_enter(self, **kw): self.frames = 0
+    def render_into(self, t, rgb):
+        self.frames += 1
+        rgb[:] = [min(255,self.frames), int(self.mouth_param['jaw']*200), 0]
+''')
+    channel = Channel(16, 16, 30)
+    state = {'jaw': .2}
+    player = ClipPlayer(lambda: ('math', str(script), {}), channel, state=lambda: state).start()
+    frames=[]
+    def read():
+        for frame in channel.read():
+            if len(frame)>8: frames.append(frame[8:11])
+    thread = threading.Thread(target=read, daemon=True);thread.start()
+    try:
+        deadline=time.monotonic()+3
+        while len(frames)<3 and time.monotonic()<deadline: time.sleep(.01)
+        assert len(frames)>=3, channel.status
+        before=frames[-1][0]
+        state['jaw']=.8
+        while (not frames or frames[-1][1]!=160) and time.monotonic()<deadline: time.sleep(.01)
+        assert frames[-1][1]==160 and frames[-1][0]>before
+    finally:
+        channel.close();player.close();thread.join(1)
+
+
+def test_bitmap_clip_pack_changes_pixels_for_speech_and_closure(tmp_path, opened):
+    import json
+    import yaml
+    for name, byte in [('closed', 0), ('open', 255)]:
+        (tmp_path / (name + '.json')).write_text(json.dumps({'width': 8, 'height': 8, 'data': [byte] * 8}))
+    manifest = {'schema': 'avatar/v1', 'avatar': 'bitmap_test', 'name': 'Bitmap test', 'version': '1.0.0',
+        'profiles': {}, 'default_profile': None, 'default_representation': 'face', 'sources': {},
+        'representations': {'face': {'format': 'character/v1', 'root': '.', 'presentation': {
+            'kind': 'clip_set', 'render': {'adapter': 'bitmap', 'asset': 'closed.json'},
+            'expressions': {'neutral': {'clips': {'closed': 'closed.json', 'open': 'open.json'}}},
+            'mouth_states': {'closed': 0, 'open': 1}, 'default_mouth': 'closed', 'default_expression': 'neutral'}}}}
+    (tmp_path / 'avatar.yaml').write_text(yaml.safe_dump(manifest))
+    body = opened(pack=tmp_path, width=16, height=16)
+    reader = body.frames()
+    def wait_for(lit):
+        deadline = time.monotonic() + 2
+        for w, h, number, rgb in reader:
+            if w and bool(any(rgb)) == lit: return
+            assert time.monotonic() < deadline, body.status or 'mouth pixels did not change'
+    try:
+        wait_for(False)
+        body.control('speaking', True); body.control('jaw', .8)
+        wait_for(True)
+        body.control('shut', 1)
+        wait_for(False)
+    finally:
+        reader.close()

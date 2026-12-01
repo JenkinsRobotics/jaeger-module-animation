@@ -25,7 +25,7 @@ what came across and what was deliberately left behind.
 
 from __future__ import annotations
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 from .avatar import open_body
 from .avatar.library import describe_pack, pack_looks, open_asset_body, validate_script

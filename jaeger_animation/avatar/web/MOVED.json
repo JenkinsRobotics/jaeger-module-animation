@@ -19,14 +19,14 @@
   "kin-character.js": "7cf5d98429ae341acc535e9cd5e68c858152ae06214afa5e270ea2e05c44b44d",
   "model-map.js": "f38691f0ab2fe8e8d1cac631cb9b96fddcf1282ba9df61240f9dc0e7aa29ef9a",
   "motion.js": "44d1cf861f151e7abfcdefc846ffbab62f71c6e8608083371291d2adb03487df",
-  "pack-library.js": "25d24b9fa127042fe6c416b5be6bef679d829e1d998a3d12b693b719cef83969",
+  "pack-library.js": "a4c1adb49442c9387bd924a79221a54185177a2e4d03482e80e855d54d34130e",
   "render-3d.js": "2226bee8708fd3005f6ee451ccb70a1706fb6bdd21a0e673d697982c14ecd2d8",
   "render-anime.js": "13e794395de789f2ad476b0e0728fee2b4bb055cc273af6e0665e35e948f8af4",
   "render-led.js": "c178b3962e4615f9fd1c982c12319a3f3d60ca92df501449c2c29c87a0a465d7",
   "render-studies.js": "23b59ad258814951f31098e534a555ce2a5469077b62f01480f2b6a6bf7a1461",
   "render-truth.js": "484bca2327f95caae6655233c2a5f128fb354c862d00d082661fbb2e3ba65538",
   "render-vrm.js": "06b66d6abe9d1cd70a23a500405c5bb7f316f33e40db6d1cf68e0b0b4b8835f9",
-  "rig.js": "8f47a74db48c4d751eae6b60c64d83806550be3d46a70da3ddb850a52d0c15ad",
+  "rig.js": "b6b6cfc821b73f24178bee60a5212a6298e3ad861b350ed6b4e5f2f9f4943bee",
   "truth-pose.js": "e0cdaecaae28b5247cbeb806dedb74adf4480ea3c0d7dbeeaffc5df90f8e5eb3",
   "vendor/three/LICENSE": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc",
   "vendor/three/build/three.core.js": "613e370f76638fdef83926642bf256dc9615684922de1ce1f63a8583e5d78578",
@@ -36,7 +36,8 @@
   "vendor/three/examples/jsm/utils/BufferGeometryUtils.js": "7bda2a8ba836b2bcf67cb938d4b9e1bb5d1b1bc616817103ed858c0b58296ce7",
   "vendor/three/examples/jsm/utils/SkeletonUtils.js": "b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f",
   "vendor/three-vrm.module.min.js": "99f943e956e52dbf52bbe418899e8a8ae5e35f5c79a94ab8e404926afc620bf2",
-  "render-jaeger-head.js": "67ec11693bf691ba6d469156e85d0017169b30fdeab678c98c4ca35ca1d22911"
+  "render-jaeger-head.js": "b479a6812e22751b77237b6a3ca1a3dae4bf71b886f9ca253d6cd7ec1f21a98c",
+  "render-vector-clip.js": "da0353a4084251678357301a6656dfacd04e50083908b9ff447298ea25982940"
  },
  "changed_here": {
   "kin/renderer.js": "November 30, 2026: draws with three's WebGPURenderer where the browser has WebGPU (?gpu=webgl keeps WebGL); MToon through three-vrm's node material. JaegerAvatar's copy is still the WebGL one."

@@ -26,6 +26,7 @@ from pathlib import Path
 import numpy as np
 
 from .control import Controller, ControlError
+from .speech import envelope, levels, shapes as mouth_shapes, POSES
 from .panel import Panel
 from .server import RuntimeServer
 
@@ -36,44 +37,17 @@ def track(samples, rate, marks=(), cues=(), hop_s=HOP_S):
     """A clip as what the body does while it plays: [(seconds from its start, mouth opening 0..1 or None in a quiet
     stretch, the cue calls whose moment has come)]. The mouth opens with loudness against the clip's own loudest
     moment and closes on a lip mark (m, b, p). A cue lands on the first step at or after its moment."""
-    hop = max(1, int(rate * hop_s)); n = len(samples) // hop
-    level = np.sqrt(np.mean(np.asarray(samples[:n * hop], dtype=np.float32).reshape(n, hop) ** 2, axis=1)) if n else np.zeros(0)
-    peak, due, steps = float(level.max()) if n else 0.0, sorted(cues, key=lambda c: c['at']), []
-    for i in range(max(n, 1)):
+    hop, rms = levels(samples, rate, hop_s)
+    opening = envelope(rms)
+    voiced = any(opening)
+    due, steps = sorted(cues, key=lambda c: c['at']), []
+    for i, value in enumerate(opening):
         t, calls = i * hop / rate, []
         while due and due[0]['at'] <= t + 1e-9: calls.append(due.pop(0)['call'])
         shut = any(a <= t < b and kind == 'p' for a, b, kind in marks)
-        steps.append((t, None if peak <= 0 else 0 if shut else round(float((level[i] / peak) ** 0.7), 3), calls))
-    steps[-1][2].extend(c['call'] for c in due)   # a cue timed past the last step is still made
+        steps.append((t, None if not voiced else 0 if shut else round(value, 3), calls))
+    steps[-1][2].extend(c['call'] for c in due)
     return steps
-
-
-def mouth_shapes(samples, rate, marks=(), hop_s=HOP_S):
-    """Audio-derived vowel weights, plus the voice's timed lip/teeth marks.
-
-    These are presentation weights, not a phoneme recognizer. Low frequency
-    vowels round the mouth, higher formants widen it. Closure marks override
-    the spectrum; f/v marks expose teeth. Silence always returns to rest.
-    """
-    samples = np.asarray(samples, dtype=np.float32).reshape(-1)
-    hop = max(1, int(rate * hop_s))
-    result = []
-    for i in range(max(len(samples) // hop, 1)):
-        t = i * hop / rate
-        window = samples[i * hop:(i + 1) * hop]
-        shape = dict(wide=0.0, round=0.0, teeth=0.0)
-        closed = any(a <= t < b and kind == 'p' for a, b, kind in marks)
-        if len(window) and not closed and np.sqrt(np.mean(window ** 2)) > 0.001:
-            spectrum = abs(np.fft.rfft(window * np.hanning(len(window)))) ** 2
-            hz = np.fft.rfftfreq(len(window), 1 / rate)
-            low = float(spectrum[(hz >= 200) & (hz < 1000)].sum())
-            high = float(spectrum[(hz >= 1000) & (hz < 3500)].sum())
-            total = low + high
-            if total > 1e-10:
-                shape.update(wide=round(high / total, 3), round=round(low / total, 3))
-            shape['teeth'] = float(any(a <= t < b and kind == 'f' for a, b, kind in marks))
-        result.append(shape)
-    return result
 
 
 class Speaker:
@@ -104,10 +78,16 @@ class Player:
 
     def wait(self, timeout=None): return self.idle.wait(timeout)
 
-    def play(self, samples, rate, marks=(), cues=()):
+    def play(self, samples, rate, marks=(), cues=(), *, started_at_s=None):
         """A clip (mono floats), played after the ones before it; in a scene (hold) it waits for release."""
+        if not np.isfinite(rate) or rate <= 0:
+            raise ValueError('Sample rate must be positive')
+        if started_at_s is not None and self.speaker and getattr(self.speaker, 'speaker', self.speaker) is not None:
+            raise ValueError('An external playback clock needs a presentation-only player')
+        if started_at_s is not None and not np.isfinite(started_at_s):
+            raise ValueError('Playback start must be a monotonic timestamp in seconds')
         with self.lock:
-            clip = (self.turn, np.asarray(samples, dtype=np.float32), rate, list(marks), list(cues))
+            clip = (self.turn, np.asarray(samples, dtype=np.float32), rate, list(marks), list(cues), started_at_s)
             self.held.append(clip) if self.holding else self.clips.put(clip)
             self.left += 1; self.idle.clear()
 
@@ -139,25 +119,45 @@ class Player:
         self.stop(); self.clips.put(None)
 
     def _tell(self, op, value, ttl_ms):
-        try: self.control(op, value, ttl_ms)
+        try: return self.control(op, value, ttl_ms)
         except Exception: pass                               # a body that refuses a mouth move still hears the line out
 
     def _play(self):
         while (clip := self.clips.get()) is not None:
-            turn, samples, rate, marks, cues = clip
+            turn, samples, rate, marks, cues, started_at_s = clip
             with self.lock:
                 if turn != self.turn: continue
                 self.playing = True
-            if self.speaker: self.speaker.play(samples, rate)
-            start, spoke = time.monotonic() + self.delay_s, False
+            # Analyze before starting our speaker. An external clock is the
+            # instant the owning speaker accepted this chunk, not synthesis.
             shapes = mouth_shapes(samples, rate, marks)
-            for index, (t, mouth, calls) in enumerate([*track(samples, rate, marks, cues), (len(samples) / rate, None, [])]):
+            steps = [*track(samples, rate, marks, cues), (len(samples) / rate, None, [])]
+            with self.lock:
+                if turn != self.turn:
+                    self.playing = False
+                    continue
+                if self.speaker: self.speaker.play(samples, rate)
+                start = (time.monotonic() if started_at_s is None else started_at_s) + self.delay_s
+            spoke = False
+            for index, (t, mouth, calls) in enumerate(steps):
                 while turn == self.turn and (left := start + t - time.monotonic()) > 0: time.sleep(min(left, 0.05))
                 if turn != self.turn: break
                 for call in calls: self.cue(call)
                 if mouth is not None:
-                    self._tell('speaking', True, 1000); self._tell('jaw', mouth, 300); spoke = True
-                    for key, value in shapes[index].items(): self._tell(key, value, 300)
+                    shape = shapes[index]
+                    vowels = shape['vowels']
+                    weight = sum(vowels.values())
+                    if weight:
+                        mouth *= .35 + .65 * sum(POSES[k][0] * v for k, v in vowels.items()) / weight
+                    # One snapshot: a renderer never sees the new jaw with
+                    # the previous vowel. A stalled producer expires closed.
+                    result = self._tell('mouth', {'jaw': mouth, **shape}, 300)
+                    if isinstance(result, dict) and result.get('error') == 'Unknown operation':
+                        # Frozen exported bundles predate atomic mouth poses.
+                        self._tell('speaking', True, 300)
+                        for key in ('jaw', 'wide', 'round', 'teeth'):
+                            self._tell(key, mouth if key == 'jaw' else shape[key], 300)
+                    spoke = True
             if spoke: self._tell('speaking', False, 1000)
             with self.lock:
                 self.playing = False

@@ -6,6 +6,10 @@ import threading
 import time
 import uuid
 
+VOWELS = ('aa', 'ee', 'ih', 'oh', 'ou')
+VISEMES = ('rest', 'open', 'p', 'f', *VOWELS)
+MOUTH_VALUES = ('jaw', 'wide', 'round', 'teeth', 'shut', 'tuck')
+
 class ControlError(ValueError): pass
 
 def speech(v, numeric):
@@ -17,8 +21,8 @@ def speech(v, numeric):
     if not isinstance(text,str) or len(text)>600:raise ControlError('Speak text is at most 600 characters')
     if not isinstance(marks,list) or len(marks)>400:raise ControlError('Speak has at most 400 marks')
     for m in marks:
-        if not (isinstance(m,list) and len(m)==3 and numeric(m[0]) and numeric(m[1]) and m[2] in ('p','f') and 0<=m[0]<=m[1]<=ms/1000):
-            raise ControlError('Each mark is [start_s, end_s, "p" or "f"] inside the clip')
+        if not (isinstance(m,list) and len(m)==3 and numeric(m[0]) and numeric(m[1]) and m[2] in ('p','f',*VOWELS) and 0<=m[0]<=m[1]<=ms/1000):
+            raise ControlError('Each mark is [start_s, end_s, lip pose] inside the clip')
     return {'clip':clip,'duration_ms':ms,'marks':[list(m) for m in marks],'text':text}
 
 class Controller:
@@ -38,6 +42,13 @@ class Controller:
                     'wide_until_ms':0,'round_until_ms':0,'teeth_until_ms':0,'jaw_until_ms':0,'speaking_until_ms':0,'reaction_until_ms':0,
                     'act':'','act_seq':0,'act_until_ms':0,
                     'speak':None,'speak_seq':0,'speak_started_at_ms':0,'speak_until_ms':0}
+
+        self._clear_mouth()
+
+    def _clear_mouth(self):
+        for key in MOUTH_VALUES:
+            self.state[key] = self.state[key + '_until_ms'] = 0
+        self.state.update(vowels={}, viseme='rest', mouth_until_ms=0)
 
     def send(self, op, value=None, ttl_ms=5000):
         with self.lock:
@@ -75,12 +86,24 @@ class Controller:
             elif op=='gaze':
                 if not isinstance(v,list) or len(v)!=2 or not all(numeric(x) and -1<=x<=1 for x in v):raise ControlError('Gaze must be two normalized values')
                 self.state.update(gaze=list(v),gaze_until_ms=until)
+            elif op=='mouth':
+                if not isinstance(v, dict) or set(v) != {*MOUTH_VALUES, 'vowels', 'viseme'}:
+                    raise ControlError('Mouth needs jaw, wide, round, teeth, shut, tuck, vowels and viseme')
+                if not all(numeric(v[k]) and 0<=v[k]<=1 for k in MOUTH_VALUES):
+                    raise ControlError('Mouth shape must be normalized')
+                if not isinstance(v['vowels'], dict) or set(v['vowels']) - set(VOWELS) or not all(numeric(x) and 0<=x<=1 for x in v['vowels'].values()):
+                    raise ControlError('Vowels must be normalized aa/ee/ih/oh/ou weights')
+                if v['viseme'] not in VISEMES: raise ControlError('Unknown viseme')
+                self.state.update(vowels=dict(v['vowels']), viseme=v['viseme'], mouth_until_ms=until,
+                                  speaking=True, speaking_until_ms=until)
+                for key in MOUTH_VALUES:
+                    self.state.update({key: v[key], key+'_until_ms': until})
             elif op=='speaking':
                 if not isinstance(v,bool):raise ControlError('Speaking must be boolean')
                 self.state.update(speaking=v,speaking_until_ms=until)
                 if not v:
-                    for key in ('jaw', 'wide', 'round', 'teeth'): self.state[key]=0; self.state[key+'_until_ms']=0
-            elif op in ('jaw', 'wide', 'round', 'teeth'):
+                    self._clear_mouth()
+            elif op in MOUTH_VALUES:
                 if not numeric(v) or not 0<=v<=1:raise ControlError('Mouth shape must be normalized')
                 self.state.update({op:v,op+'_until_ms':until})
             elif op=='stop':
@@ -93,9 +116,13 @@ class Controller:
     def snapshot(self):
         with self.lock:
             now=self.clock();s=dict(self.state)
-            for key,default in [('emotion','neutral'),('reaction',''),('gaze',[0,0]),('speaking',False),('jaw',0),('wide',0),('round',0),('teeth',0),('clip',''),('act',''),('speak',None)]:
+            for key,default in [('emotion','neutral'),('reaction',''),('gaze',[0,0]),('speaking',False),('jaw',0),('wide',0),('round',0),('teeth',0),('shut',0),('tuck',0),('clip',''),('act',''),('speak',None)]:
                 if now>=s[key+'_until_ms']:s[key]=default
             if not s['speaking']:
-                for key in ('jaw', 'wide', 'round', 'teeth'): s[key]=0
+                for key in MOUTH_VALUES: s[key]=0
+            if not s['speaking'] or now >= s['mouth_until_ms']:
+                s.update(vowels={}, viseme='rest')
+            else:
+                s['vowels'] = dict(s['vowels'])
             return {'schema':'avatar-state/v1','avatar':self.manifest['avatar'],'session':self.session,
                     'seq':self.sequence,'server_time_ms':now,**s}

@@ -18,7 +18,7 @@ export function run({ character, face, pane, out, fps, link }) {
     ask();
     try {
       if (state?.readers) {                      // with nobody reading, nothing is drawn
-        apply(rig, state, seen, doAct);
+        apply(rig, state, seen, doAct, () => face.stop?.());
         rig.tick(dt);
         const W = pane.clientWidth, H = pane.clientHeight;
         if (!face.gl) { const c = face.c; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } }

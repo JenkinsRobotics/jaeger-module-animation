@@ -36,6 +36,7 @@ export const EMOTIONS = {
   confused: { a: 0.7, browL: 0.7, browR: -0.35, tilt: 0.2, roll: 0.18, mouthX: -0.35, smile: -0.2, sweat: 0.5, gazeX: -0.15, c: [0.75, 0.6, 1] },
   shy: { a: 0.45, s: 0.8, gazeY: -0.5, gazeX: 0.35, blush: 1, smile: 0.32, lidL: 0.84, lidR: 0.84, roll: 0.11, pitch: -0.2, tilt: 0.35, c: [1, 0.55, 0.7] },
   smug: { a: 0.7, lidL: 0.68, lidR: 0.7, low: 0.2, smile: 0.5, mouthX: 0.55, browL: 0.38, browR: -0.05, roll: -0.07, pitch: 0.16, c: [0.55, 1, 0.55] },
+  evil: { a: 1.0, s: 1.1, smile: 0.65, lidL: 0.86, lidR: 0.8, tilt: -0.85, browL: -0.25, browR: 0.1, mouthX: 0.28, roll: -0.04, glow: 1.1, c: [0.75, 0.45, 1] },
   sleepy: { a: 0.25, s: 0.4, lidL: 0.34, lidR: 0.38, browL: -0.2, browR: -0.2, pitch: -0.25, roll: 0.1, droop: 0.5, glow: 0.55, c: [0.35, 0.45, 0.8] },
   laughing: { a: 1.6, s: 1.8, arc: 1, smile: 1, jaw: 0.25, browL: 0.5, browR: 0.5, tilt: 0.3, pitch: 0.28, blush: 0.75, c: [0.5, 1, 0.8] },
   singing: { a: 1.2, s: 1.1, smile: 0.5, lidL: 0.95, lidR: 0.95, browL: 0.3, browR: 0.3, tilt: 0.28, blush: 0.3, sparkle: 0.5, c: [0.75, 0.55, 1] },
@@ -231,6 +232,12 @@ export class Rig {
       let K = grp[g][0];
       if (g !== 'mouth' && g !== 'gaze' && g !== 'tone') K *= this.speed;
       else if (g === 'tone') K *= Math.min(this.speed, 1.5);
+      if (g === 'mouth' && v) {
+        // Speech needs a fast, non-overshooting response; pose springs used
+        // for emotion alone were swallowing short vowels and consonants.
+        this.x[k] += (tg[k] - this.x[k]) * (1 - Math.exp(-h / .025));
+        this.v[k] = 0; continue;
+      }
       const C = 2 * grp[g][1] * Math.sqrt(K);
       this.v[k] += (K * (tg[k] - this.x[k]) - C * this.v[k]) * h;
       this.x[k] += this.v[k] * h;
@@ -246,6 +253,9 @@ export class Rig {
     o.lidR = Math.max(0, (x.lidR + couple) * (1 - b));
     o.jaw = clamp(x.jaw, 0, 1); o.wide = clamp(x.wide, 0, 1); o.round = clamp(x.round, 0, 1);
     o.teeth = clamp(x.teeth, 0, 1); o.blink = b;
+    this.speechMix=(this.speechMix||0)+((v?1:0)-(this.speechMix||0))*(1-Math.exp(-dt/.045));
+    o.speech=this.speechMix; o.speaking=v?1:0;
+    o.shut=v?.shut||0; o.tuck=v?.tuck||0;
     const shut = v?.shut || 0, tuck = v?.tuck || 0;   // lip closures land on time, past the springs, like a blink
     if (shut || tuck) {
       const k = 1 - shut;

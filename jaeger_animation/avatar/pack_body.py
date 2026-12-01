@@ -25,6 +25,7 @@ from .look_data import look_data
 from .looks import open_from, read_pack
 from .packs import PackError
 from .stream import Channel, parse
+from .speech import discrete_mouth
 from .view import HiddenView
 
 OFFERS = ("emotions", "reactions", "actions")
@@ -99,8 +100,11 @@ class PackBody(Body):
 
     def _expression(self):
         """What a clip-style look should be playing: the expression its state names, or its default for a feeling it has none for."""
-        emotion = self.controller.snapshot()["emotion"]
-        return command_for(self.look, emotion if emotion in self.look.expressions else self.look.default_expression)
+        state = self.controller.snapshot()
+        emotion = state['emotion'] if state['emotion'] in self.look.expressions else self.look.default_expression
+        choices = self.look.mouth_states or self.look.expressions[emotion].get('clips', {})
+        mouth = discrete_mouth(state, choices, self.look.default_mouth) if isinstance(choices, dict) else self.look.default_mouth
+        return command_for(self.look, emotion, mouth)
 
     @property
     def page(self):
@@ -136,7 +140,7 @@ class PackBody(Body):
         self._started = True
         self.server.start()
         if not self.live:
-            self._clips = ClipPlayer(self._expression, self.channel, self.look.name).start()
+            self._clips = ClipPlayer(self._expression, self.channel, self.look.name, state=self.controller.snapshot).start()
         elif not self._shown:
             self._view = HiddenView(self.page, on_error=lambda text: setattr(self.channel, "status", text))   # held before it starts: close() during a slow launch still finds it
             self._view.start()

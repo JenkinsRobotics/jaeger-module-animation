@@ -1,3 +1,41 @@
+# Vector performance assets — December 1, 2026
+
+The allowlisted `vector-clip` / `screen` renderer reads pack-local vector-clip/v1
+JSON: bounded Canvas paths, gradients, transforms and indexed pose timelines.
+It renders at the host's requested size and uses the existing frame stream.
+Named actions can be replayed/replaced; Stop resets them. No pack JavaScript or
+external video/image is executed. Mochi Classic Vector is its first consumer,
+with ten recreated video performances and original 24 fps pose timing. These
+recorded performances do not claim live phoneme animation.
+
+Validation: 198 tests passed with the all-catalog GPU smoke test deselected;
+the new Mochi vector stream/action/Stop integration test also passed. The
+full-catalog run encountered intermittent startup timeouts on other live looks;
+full-catalog GPU qualification remains incomplete. The hidden browser now pumps
+Playwright events while idle so page errors are delivered promptly.
+
+# Speech poses and pack-owned Jaeger rig — December 1, 2026
+
+Version 0.5.0 adds an atomic, expiring `mouth` control to avatar-control/v1:
+normalized jaw/wide/round/teeth/shut/tuck, five vowel weights (aa/ee/ih/oh/ou),
+and a discrete viseme name. Existing scalar mouth controls remain supported.
+Player follows the speaker start, or an explicit monotonic `started_at_s`
+from a presentation-only host. Quiet audio is gated; short/final frames are
+retained; timed phonemes override modest acoustic fallback shapes. Closure
+controls bypass pose smoothing, and Stop clears all mouth state.
+
+Sprite and clip packs select their declared vowel/closure or open/closed
+states. Procedural adapters receive `mouth_param` and `amplitude_param`
+without restarting their script. These controls contain no character assets.
+The Jaeger head adapter reads paths, palette, eye geometry and mouth poses
+from the selected pack's `render.asset` (`vector-face-rig/v1` JSON). Its 2D,
+3D and screen views share continuous curves and a face texture sized to the
+display, up to 2048 pixels. Jaeger's pack defines oval, happy, sad, angry, sleepy, surprised, heart/love
+and evil eye contours and corresponding mouth contours. One four-cubic topology
+morphs continuously, including blinks and speech. The shared evil emotion pose
+is available to the host; the character-specific artwork stays in its pack.
+Existing unrelated built-in rigs keep their artwork.
+
 # Jaeger mascot renderer — December 1, 2026
 
 The pack loader and renderer accept `jaeger-head` with `2d`, `3d`, and `led`

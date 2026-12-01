@@ -43,7 +43,10 @@ class HiddenView:
                     page.goto(self.url)
                     self.alive = True
                     self._up.set()
-                    while not self._stop.wait(CHECK_S):
+                    while not self._stop.is_set():
+                        # Keep Playwright's synchronous dispatcher pumping.
+                        # Event.wait would delay page-error callbacks until close.
+                        page.wait_for_timeout(CHECK_S * 1000)
                         if not browser.is_connected() or page.is_closed():
                             raise RuntimeError("the hidden browser stopped")
                     browser.close()

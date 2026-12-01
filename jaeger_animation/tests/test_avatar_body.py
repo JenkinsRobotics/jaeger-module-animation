@@ -150,7 +150,7 @@ def test_clips_play_in_order_with_the_mouth_moving_and_each_cue_made_once(player
     assert player.wait(2)
     assert player.speaker.played == [(60, RATE), (40, RATE)]
     assert player.cues == [{"emotion": "joy"}]
-    assert ("speaking", True) in player.controls and ("jaw", 1.0) in player.controls
+    assert any(op == "mouth" and value["jaw"] == 1 for op, value in player.controls)
     assert player.controls[-1] == ("speaking", False)        # the mouth rests when she has finished
     assert not player.busy
 

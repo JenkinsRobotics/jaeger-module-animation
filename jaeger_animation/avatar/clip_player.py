@@ -8,7 +8,6 @@ names (pack_body.py), a single file with itself (asset_body.py). When the answer
 Nothing is drawn while nobody is reading the channel.
 """
 import threading
-import time
 
 from ..play import resolve_adapter
 
@@ -17,8 +16,8 @@ FALLBACK_MS = 33      # a frame that names no duration
 
 
 class ClipPlayer:
-    def __init__(self, wanted, channel, name="clip"):
-        self.wanted, self.channel, self.name = wanted, channel, name
+    def __init__(self, wanted, channel, name="clip", state=None):
+        self.wanted, self.channel, self.name, self.state = wanted, channel, name, state
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, daemon=True, name=f"clip-player-{name}")
 
@@ -49,6 +48,13 @@ class ClipPlayer:
         try:
             t = 0.0
             while not self._stop.is_set() and self.channel.readers and self.wanted() == command:
+                if self.state and hasattr(player, 'set_runtime_param'):
+                    # Procedural packs receive controls without reopening their
+                    # script or restarting its blink/animation clock each frame.
+                    state = self.state()
+                    player.set_runtime_param('mouth', {k: state.get(k) for k in
+                        ('speaking', 'jaw', 'wide', 'round', 'teeth', 'shut', 'tuck', 'vowels', 'viseme')})
+                    player.set_runtime_param('amplitude', state.get('jaw', 0))
                 frame = player.next_frame(t)
                 if frame is None:
                     return
