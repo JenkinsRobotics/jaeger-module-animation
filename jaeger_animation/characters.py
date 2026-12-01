@@ -118,7 +118,13 @@ def load_character(root: pathlib.Path | str) -> Character:
     path = root / "character.yaml"
     if not path.is_file():
         raise FileNotFoundError(f"no character.yaml at {path}")
-    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    return character_from_data(root, yaml.safe_load(path.read_text(encoding="utf-8")) or {}, path)
+
+
+def character_from_data(root: pathlib.Path | str, raw: dict, path: Any) -> Character:
+    """Validate a manifest already in hand. ``path`` is the file errors name: a character.yaml, or the
+    avatar.yaml a pack look was read from (jaeger_animation.avatar.packs.open_look)."""
+    root = pathlib.Path(root)
 
     def need(key: str) -> Any:
         if key not in raw:

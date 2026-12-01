@@ -1,0 +1,227 @@
+"""A body opened from a pack folder: any look, one stream, nothing drawn until someone reads."""
+import os
+import pathlib
+import shutil
+import time
+import urllib.error
+import urllib.request
+
+import pytest
+
+from jaeger_animation.avatar import open_body
+from jaeger_animation.avatar.looks import looks
+from jaeger_animation.avatar.packs import PackError
+from jaeger_animation.avatar.stream import parse
+
+CATALOG = pathlib.Path(os.environ.get("JAEGER_AVATARS", pathlib.Path.home() / "GITHUB/JaegerAvatar/avatars"))
+pytestmark = pytest.mark.skipif(not CATALOG.is_dir(), reason=f"NO PACK CATALOG at {CATALOG}: set JAEGER_AVATARS")
+
+
+def picture(body, within=25.0):
+    """The first frame with something in it: (width, height, rgb). Fails with the body's own status when none comes."""
+    deadline = time.monotonic() + within
+    for w, h, _number, rgb in body.frames():
+        if w and any(rgb):
+            return w, h, rgb
+        if body.status or time.monotonic() > deadline:
+            pytest.fail(f"no picture: {body.status or 'timed out'}")
+
+
+@pytest.fixture
+def opened():
+    bodies = []
+    def make(*args, **kwargs):
+        bodies.append(open_body(*args, **kwargs))
+        return bodies[-1]
+    yield make
+    for body in bodies:
+        body.close()
+
+
+def post(url, body=b""):
+    try:
+        return urllib.request.urlopen(urllib.request.Request(url, data=body, method="POST"), timeout=5).status
+    except urllib.error.HTTPError as error:
+        return error.code
+
+
+def test_a_clip_look_streams_frames_at_the_asked_size(opened):
+    body = opened(pack=CATALOG / "orbs", width=64, height=48)
+    w, h, rgb = picture(body)
+    assert (w, h, len(rgb)) == (64, 48, 64 * 48 * 3)
+    assert body._view is None                                # no browser for a clip look
+    assert body.offers["emotions"][0] == "neutral" and "working" in body.offers["emotions"]
+
+
+def test_nothing_renders_until_someone_reads(opened):
+    body = opened(pack=CATALOG / "orbs", width=32, height=32).start()
+    time.sleep(0.5)
+    assert body.channel._number == 0
+    picture(body)
+    assert body.channel._number > 0
+
+
+def test_a_clip_look_changes_expression_when_told(opened):
+    body = opened(pack=CATALOG / "orbs", width=32, height=32)
+    picture(body)
+    assert body.control("emotion", "working", 5000) == {"ok": True}
+    assert body.control("emotion", "no-such-feeling", 5000)["ok"] is False
+    picture(body)
+
+
+def test_the_stream_is_readable_from_another_process_by_address(opened):
+    body = opened(pack=CATALOG / "orbs", width=16, height=16)
+    with urllib.request.urlopen(body.stream_url, timeout=10) as reader:
+        for _ in range(50):
+            w, h, _n = parse(reader.read(8))
+            rgb = reader.read(w * h * 3)
+            if w and any(rgb):
+                break
+        else:
+            pytest.fail("no picture over the address")
+    assert (w, h) == (16, 16)
+
+
+def test_a_wrong_sized_or_unsigned_frame_is_refused(opened):
+    body = opened(pack=CATALOG / "orbs", width=4, height=4).start()
+    good = body.server.address("/frame", w=4, h=4)
+    assert post(good, b"\x01" * 64) == 200
+    assert post(good, b"\x01" * 63) == 400
+    assert post(body.server.address("/frame", w=8, h=8), b"\x01" * 256) == 400
+    assert post(good.replace(body.server.token, "wrong"), b"\x01" * 64) == 403
+    assert post(body.server.address("/nowhere")) == 404
+    assert body.channel.status == ""
+
+
+def test_a_pack_file_cannot_be_read_outside_the_catalog(opened):
+    body = opened(pack=CATALOG / "orbs", width=4, height=4).start()
+    base = f"http://127.0.0.1:{body.server.http.server_port}"
+    assert urllib.request.urlopen(base + "/packs/orbs/avatar.yaml", timeout=5).status == 200
+    for path in ("/packs/vita/avatar.yaml", "/packs/orbs%00/avatar.yaml", "/packs/" + "x" * 5000,   # another pack; names no file system takes
+                 "/packs/../README.md", "/packs/orbs/../../README.md", "/packs/%2e%2e/README.md", "/packs//etc/passwd"):
+        with pytest.raises(urllib.error.HTTPError):
+            urllib.request.urlopen(base + path, timeout=5)
+
+
+def test_a_request_under_another_name_is_refused(opened):
+    """A web page elsewhere that points its own name at this machine (DNS rebinding) must not reach the body."""
+    body = opened(pack=CATALOG / "orbs", width=4, height=4).start()
+    request = urllib.request.Request(f"http://127.0.0.1:{body.server.http.server_port}/packs/orbs/avatar.yaml", headers={"Host": "evil.example"})
+    with pytest.raises(urllib.error.HTTPError) as refused:
+        urllib.request.urlopen(request, timeout=5)
+    assert refused.value.code == 403
+
+
+def test_offers_come_only_from_a_live_looks_page_and_never_remove_neutral(opened):
+    clip = opened(pack=CATALOG / "orbs", width=4, height=4).start()
+    before = clip.offers
+    assert post(clip.server.address("/offers"), b'{"reactions": ["x"]}') == 400
+    assert clip.offers == before and clip.control("emotion", "neutral", 1000) == {"ok": True}
+    live = opened(pack=CATALOG / "maya", width=4, height=4)
+    live.server.start()                                      # the server without its page: this test plays the page
+    assert post(live.server.address("/offers"), b'{"emotions": ["joy"], "actions": ["wave"]}') == 200
+    assert live.offers == {"emotions": ["neutral", "joy"], "reactions": [], "actions": ["wave"]}
+    for bad in (b'{"emotions": "joy"}', b'{"emotions": [1]}', b'[]', b'not json', ('{"emotions": [' + ",".join(['"a"'] * 500) + "]}").encode()):
+        assert post(live.server.address("/offers"), bad) == 400
+    assert live.offers["emotions"] == ["neutral", "joy"]
+
+
+def test_a_refused_size_leaves_nothing_running():
+    import threading
+    before = threading.active_count()
+    with pytest.raises(ValueError):
+        open_body(pack=CATALOG / "orbs", width=0, height=64)
+    assert threading.active_count() == before
+
+
+def test_who_she_is_comes_from_her_pack(opened):
+    body = opened(pack=CATALOG / "mochi", representation="mochi", width=4, height=4)
+    assert body.name == "Mochi" and body.character == {"voice": "af_nicole"}
+    assert body.sheet["identity"]["voice_id"] == "af_nicole"
+    assert set(body.activity.values()) <= set(body.offers["emotions"])
+
+
+def test_a_pack_folder_given_as_the_bundle_opens_a_pack_body(opened):
+    body = opened(CATALOG / "orbs", width=8, height=8)       # as Jaeger Agent's Device hands it over: positionally, as the bundle
+    assert type(body).__name__ == "PackBody" and (body.key, body.channel.width) == ("mochi", 8)
+
+
+def test_a_body_asked_for_as_a_dict_gets_its_look_and_its_stream(opened):
+    body = opened({"pack": CATALOG / "vita", "representation": "kin_demo", "width": 48, "height": 32, "fps": 15})
+    assert (body.key, body.channel.width, body.channel.height, body.channel.fps) == ("kin_demo", 48, 32, 15)
+    for bad in ({"representation": "kin_demo"}, {"pack": CATALOG / "vita", "colour": "red"}):
+        with pytest.raises(ValueError):
+            open_body(bad)
+
+
+@pytest.mark.gpu
+def test_a_live_looks_offers_are_its_pages(opened):
+    assert "joy" in opened(pack=CATALOG / "maya", width=32, height=32).offers["emotions"]   # asked first, before any reader
+
+
+def test_a_screen_look_and_an_unknown_look_are_refused_by_name():
+    with pytest.raises(PackError, match="wears"):
+        open_body(pack=CATALOG / "bender", representation="screen")
+    with pytest.raises(PackError, match="nope"):
+        open_body(pack=CATALOG / "vita", representation="nope")
+
+
+@pytest.mark.gpu
+def test_a_live_look_streams_frames(opened):
+    body = opened(pack=CATALOG / "vita", width=128, height=128)
+    assert picture(body)[:2] == (128, 128)
+    assert "joy" in body.offers["emotions"]                  # the page said what its look can be told
+
+
+@pytest.mark.gpu
+def test_a_control_reaches_the_page(opened):
+    body = opened(pack=CATALOG / "maya", width=96, height=96)
+    picture(body)
+    assert body.control("emotion", "joy", 5000) == {"ok": True}
+    before = body.channel._number
+    time.sleep(1.0)
+    assert body.channel._number > before and body.status == ""
+
+
+@pytest.mark.gpu
+def test_a_missing_model_is_reported_not_black(opened, tmp_path):
+    shutil.copytree(CATALOG / "vita", tmp_path / "vita")
+    body = opened(pack=tmp_path / "vita", width=64, height=64)
+    (tmp_path / "vita/sources/nori_demo/model.vrm").unlink()   # after it validated: the file goes missing under a running body
+    reader = body.frames()
+    deadline = time.monotonic() + 15
+    while not body.status and time.monotonic() < deadline:
+        next(reader)
+    reader.close()
+    assert body.status, "a look whose model is gone must say so"
+
+
+@pytest.mark.gpu
+@pytest.mark.slow
+def test_every_look_in_the_catalog_gives_a_picture():
+    failures, drawn, worn = [], 0, []
+    for manifest in sorted(CATALOG.glob("*/avatar.yaml")):
+        for row in looks(manifest.parent):
+            name = f"{row['pack']}/{row['key']}"
+            if row["format"] == "avatar/screen-look-v1":
+                worn.append(name)
+                continue
+            body = None
+            try:
+                body = open_body(pack=manifest.parent, representation=row["key"], width=64, height=64)
+                deadline = time.monotonic() + 25
+                for w, _h, _n, rgb in body.frames():
+                    if w and any(rgb):
+                        drawn += 1
+                        break
+                    if body.status or time.monotonic() > deadline:
+                        failures.append(f"{name}: {body.status or 'no picture in 25 s'}")
+                        break
+            except Exception as exc:  # noqa: BLE001  one run shows every look that fails
+                failures.append(f"{name}: {type(exc).__name__}: {exc}")
+            finally:
+                if body:
+                    body.close()
+    print(f"\n{drawn} looks drew a picture; {len(worn)} screen looks are worn, not played: {worn}")
+    assert not failures, "\n".join(failures)
+    assert drawn == 107

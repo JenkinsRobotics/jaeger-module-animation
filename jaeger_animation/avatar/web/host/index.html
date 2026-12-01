@@ -1,0 +1,15 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Avatar renderer host</title>
+<style>
+  html, body { margin: 0; background: #000; overflow: hidden; }
+  .pane { position: relative; overflow: hidden; background: #000; }
+  .pane canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  body[data-bg=green] .pane .bgl, body[data-bg=clear] .pane .bgl { display: none; }   /* a keyed background has no room behind her */
+  #out { display: none; }
+</style>
+<script type="importmap">{"imports":{"three":"../vendor/three/build/three.module.js","three/addons/":"../vendor/three/examples/jsm/","@pixiv/three-vrm":"../vendor/three-vrm.module.min.js"}}</script>
+</head><body>
+<div id="pane" class="pane"><canvas></canvas><canvas class="ov"></canvas></div>
+<canvas id="out"></canvas>
+<script type="module" src="main.js"></script>
+</body></html>

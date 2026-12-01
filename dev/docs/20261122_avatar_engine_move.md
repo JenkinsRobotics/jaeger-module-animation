@@ -123,7 +123,13 @@ Tests move with their code: `tests/test_device.py`, `test_agent_loop.py`,
    there, until step 4. The app's page is its own body: its server runs on
    Python 3.13 without Jaeger packages, so it uses JaegerAvatar's copy of
    the controller and link, not this module.
-4. **Renderer and bundle builders move here.** Bundles become data only.
+4. *Started November 30, 2026:* `jaeger_avatar/packs.py` is here as
+   `jaeger_animation/avatar/packs.py`, with `looks()` and `open_look()` so a
+   pack folder plays without an export (the 48 clip-style looks, tested). The
+   renderer, its driver and the universal stream follow
+   `Mochi/dev/docs/20261130_hardware_template_design.md`, which replaces the
+   byte-for-byte bundle gate below with a rendered-frame comparison.
+   **Renderer and bundle builders move here.** Bundles become data only.
    Gate: a bundle built here is byte for byte the one built there.
 5. **Old internals.** Per the November 9 design: each format's Python
    renders are captured, the engine's own output is reviewed beside them,

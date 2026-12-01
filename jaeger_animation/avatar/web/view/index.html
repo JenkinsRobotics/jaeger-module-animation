@@ -1,0 +1,10 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Avatar stream</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; display: grid; place-items: center; overflow: hidden; }
+  canvas { width: min(100vw, 100vh); height: min(100vw, 100vh); object-fit: contain; image-rendering: pixelated; }
+  #note { position: fixed; left: 10px; bottom: 8px; color: #8b93a7; font: 12px system-ui, sans-serif; }
+</style></head><body>
+<canvas id="screen"></canvas><span id="note">Waiting for the stream…</span>
+<script type="module" src="view.js"></script>
+</body></html>

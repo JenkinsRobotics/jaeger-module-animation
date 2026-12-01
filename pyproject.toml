@@ -61,10 +61,14 @@ include = ["jaeger_animation*"]
 # without this, discover_modules() returns {} for a real install. This
 # exact bug bit JaegerAI's 0.9 from-scratch install pass; it is cheap to
 # declare and expensive to rediscover.
-jaeger_animation = ["module.yaml", "assets/**/*"]
+jaeger_animation = ["module.yaml", "assets/**/*", "avatar/web/**/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["jaeger_animation/tests"]
+markers = [
+  "gpu: draws a live look in a hidden browser; needs Playwright's Chromium and a GPU it can reach",
+  "slow: opens every look of the catalog in turn (minutes)",
+]
 
 [tool.ruff]
 line-length = 88
