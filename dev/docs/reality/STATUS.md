@@ -1,3 +1,12 @@
+# Renderer startup bursts — December 1, 2026
+
+The pack host now accepts 128 pending connections instead of TCPServer's default
+five. Chromium's ES-module request burst could reset an asset connection on
+macOS, leaving the entire renderer blank. Reproduced through Agent's real server:
+the same probe rendered pixels after increasing the queue. All seven Agent UI
+flows now pass, including 2D/3D/64-pixel avatar switching; 17 non-GPU pack-body
+tests pass. This changes no renderer, pack asset, stream format or permissions.
+
 # Head performance assets — December 1, 2026
 
 Version 0.6.0 adds optional pack-local `render.performance_asset` to jaeger-head.
