@@ -159,11 +159,27 @@ def test_a_live_looks_offers_are_its_pages(opened):
     assert "joy" in opened(pack=CATALOG / "maya", width=32, height=32).offers["emotions"]   # asked first, before any reader
 
 
-def test_a_screen_look_and_an_unknown_look_are_refused_by_name():
-    with pytest.raises(PackError, match="wears"):
-        open_body(pack=CATALOG / "bender", representation="screen")
+def test_an_unknown_look_is_refused_by_name():
     with pytest.raises(PackError, match="nope"):
         open_body(pack=CATALOG / "vita", representation="nope")
+
+
+@pytest.mark.gpu
+def test_a_screen_look_plays_worn_by_a_screen_body(opened):
+    body = opened(pack=CATALOG / "bender", representation="screen", width=96, height=96)
+    assert picture(body)[:2] == (96, 96) and body.status == ""
+
+
+def test_her_voice_is_a_stream_beside_the_video(opened):
+    import struct
+    import numpy as np
+    body = opened(pack=CATALOG / "orbs", width=8, height=8).start()
+    with urllib.request.urlopen(body.server.address("/audio"), timeout=10) as reader:
+        while not body.audio.readers:
+            time.sleep(0.01)
+        body.player.speaker.play(np.array([0.5, -0.5], dtype=np.float32), 24000)
+        rate, size = struct.unpack("<II", reader.read(8))
+        assert (rate, size, len(reader.read(size))) == (24000, 4, 4)
 
 
 @pytest.mark.gpu
@@ -205,7 +221,6 @@ def test_every_look_in_the_catalog_gives_a_picture():
             name = f"{row['pack']}/{row['key']}"
             if row["format"] == "avatar/screen-look-v1":
                 worn.append(name)
-                continue
             body = None
             try:
                 body = open_body(pack=manifest.parent, representation=row["key"], width=64, height=64)
@@ -222,6 +237,6 @@ def test_every_look_in_the_catalog_gives_a_picture():
             finally:
                 if body:
                     body.close()
-    print(f"\n{drawn} looks drew a picture; {len(worn)} screen looks are worn, not played: {worn}")
+    print(f"\n{drawn} looks drew a picture, {len(worn)} of them screen looks worn by a screen body: {worn}")
     assert not failures, "\n".join(failures)
-    assert drawn == 107
+    assert drawn == 109

@@ -17,7 +17,7 @@ from ..characters import character_from_data
 from .packs import SCREEN_LOOK, PackError, load_pack, local_path
 
 RENDERER = "a live look: it plays through the renderer host, not the clip players"
-WORN = "a face style a screen body wears, not a body: it is not played alone"
+WORN = "a face style: it plays worn by a screen body (the momo or jp01 pack), through the renderer host"
 
 
 def _manifest(folder: Path, data: dict, key: str) -> dict:
@@ -71,5 +71,5 @@ def looks(folder: Path) -> list[dict]:
             reason = str(exc) if rep["format"] == "character/v1" else WORN if rep["format"] == SCREEN_LOOK else RENDERER
         rows.append({"pack": data["avatar"], "key": key, "name": rep.get("name", data["name"]), "format": rep["format"],
                      "adapter": rep["presentation"].get("render", {}).get("adapter", ""), "playable": not reason,
-                     "body": rep["format"] == "avatar/rig-v1" or not reason, "reason": reason})
+                     "body": rep["format"] != "character/v1" or not reason, "reason": reason})
     return rows

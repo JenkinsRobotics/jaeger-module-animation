@@ -15,6 +15,7 @@ import threading
 from pathlib import Path
 
 from ..expression import command_for
+from .audio import AudioChannel, Tee
 from .body import Body, Player
 from .clip_player import ClipPlayer
 from .control import Controller
@@ -44,8 +45,9 @@ class PackBody(Body):
         self.look = None if self.live else open_from(self.folder, data, self.key)
         shared = set()
         if self.live:
-            (rep,) = look_data(self.folder, self.key)["representations"]   # refused now, by name, when the page could not draw it
-            if rep.get("preset") == "jp01":
+            drawn = look_data(self.folder, self.key)     # refused now, by name, when the page could not draw it
+            shared.add(drawn["id"])                      # a screen look is worn by another pack's screen body
+            if drawn["representations"][0].get("preset") == "jp01":
                 shared.add("jp01")                       # JP01's face packs draw on the JP01 pack's model
         self.channel = Channel(width, height, fps)       # first: a size that is refused must leave nothing running
         profile = data.get("profiles", {}).get(data.get("default_profile"), {})
@@ -57,10 +59,11 @@ class PackBody(Body):
                          "capabilities": {"emotions": emotions, "reactions": [], "actions": [], "clips": {}}}
         self.controller = Controller(self.manifest)
         self.on_cue = lambda call: None
-        self.player = Player(self.control, lambda call: self.on_cue(call), speaker, delay_s)
+        self.audio = AudioChannel()                      # her voice as a stream, beside the video: whatever the Player plays goes here too
+        self.player = Player(self.control, lambda call: self.on_cue(call), Tee(speaker, self.audio), delay_s)
         self.faces = []
         self.server = HostServer(self.folder.parent, {self.folder.name} | shared, lambda: look_data(self.folder, self.key) if self.live else None,
-                                 self.controller, self.channel, self._offered)
+                                 self.controller, self.channel, self._offered, self.audio)
         self._offered_at = threading.Event()             # set when a live look's page has said what it offers
         self._started = self._shown = False
         self._clips = self._view = None
@@ -146,6 +149,7 @@ class PackBody(Body):
     def close(self):
         self.player.close()
         self.channel.close()
+        self.audio.close()
         for part in (self._clips, self._view, self.server):
             if part:
                 part.close()

@@ -6,6 +6,7 @@
     /look.json   /state                  what the page draws, and the controller's state (+ `readers`)
     POST /frame?w=&h=   /status  /offers the page's frames, how it is going, and what its look can be told
     /stream                              the channel, as wire frames, for any reader on this machine
+    /audio                               her voice, as wire chunks (audio.py), beside it
 
 Every request must be addressed to this server by its own loopback address (so a web page elsewhere cannot reach it
 under another name), and everything but the renderer's static files and the pack's files needs the body's token.
@@ -61,12 +62,14 @@ def handler(owner):
                 return
             if route.path.startswith("/packs/"):
                 return self.pack_file(unquote(route.path[len("/packs/"):]))
-            if route.path not in ("/look.json", "/state", "/stream"):
+            if route.path not in ("/look.json", "/state", "/stream", "/audio"):
                 return super().do_GET()              # the renderer page, the viewer and their modules
             if not self.allowed(route):
                 return
             if route.path == "/stream":
-                return self.stream()
+                return self.stream(owner.channel.read())
+            if route.path == "/audio":
+                return self.stream(owner.audio.read()) if owner.audio else self.reply(404, b'{"error":"this body has no voice"}')
             if route.path == "/look.json":
                 data = owner.look()
                 return self.reply(200, json.dumps(data).encode()) if data else self.reply(404, b'{"error":"this body has no page"}')
@@ -85,12 +88,12 @@ def handler(owner):
             self.translate_path = lambda _path: str(path)
             super().do_GET()
 
-        def stream(self):
+        def stream(self, chunks):
             self.send_response(200)
             self.send_header("Content-Type", "application/octet-stream")
             self.end_headers()
             try:
-                for wire in owner.channel.read():
+                for wire in chunks:
                     self.wfile.write(wire)
                     self.wfile.flush()
             except OSError:

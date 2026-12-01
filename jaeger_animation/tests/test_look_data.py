@@ -34,9 +34,11 @@ def test_unknown_key_is_a_pack_error():
 
 
 @needs_catalog
-def test_a_screen_look_is_refused_as_not_a_body():
-    with pytest.raises(PackError, match="wears"):
-        look_data(CATALOG / "bender", "screen")
+def test_a_screen_look_is_given_as_the_screen_body_that_wears_it():
+    data = look_data(CATALOG / "bender", "screen")
+    (rep,) = data["representations"]
+    assert (data["id"], rep["adapter"], rep["preset"]) == ("momo", "kin-momo", "momo")
+    assert data["wear"]["id"] == "bender" and data["wear"]["renderer"] == "screen-face/1" and "eye" in data["wear"]["style"]
 
 
 @needs_catalog
