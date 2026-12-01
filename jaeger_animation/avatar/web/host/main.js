@@ -23,7 +23,7 @@ if (q.get('preview') === '1') {
   };
   addEventListener('resize', fit); fit();
   // Shown in a window, she follows the pointer and has her framing bar (stage/tools.js).
-  import('../stage/tools.js').then(tools => tools.mountTools(q.get('token') ?? ''));
+  import('../stage/tools.js').then(tools => tools.mountTools(q.get('token') ?? '', { bar: q.get('bar') !== '0' }));
 }
 if (q.get('bg')) document.body.dataset.bg = q.get('bg');
 

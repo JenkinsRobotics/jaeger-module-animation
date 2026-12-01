@@ -4,7 +4,7 @@
 const SENT_EVERY_MS = 80;
 const TURNS = [[0, 'F', 'Front'], [0.65, '¾', 'Three-quarter'], [1.5708, 'S', 'Side'], [3.14159, 'B', 'Back']];
 
-export function mountTools(token) {
+export function mountTools(token, { bar: shown = true } = {}) {   // shown false: the app around the page has framing buttons of its own
   const at = (path, more = '') => `${path}?token=${encodeURIComponent(token)}${more}`;
   const post = (path, body) => fetch(at(path), { method: 'POST', body: JSON.stringify(body) }).catch(() => undefined);
   document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('./tools.css', import.meta.url).href }));
@@ -22,7 +22,7 @@ export function mountTools(token) {
 
   // The framing bar. Its buttons are what this look can do; a look that cannot turn has no turn buttons.
   const bar = Object.assign(document.createElement('div'), { className: 'stage-tools', role: 'group', ariaLabel: 'Framing' });
-  document.body.append(bar);
+  if (shown) document.body.append(bar);
   let view = null;
   const button = (label, title, pressed, onclick) => Object.assign(document.createElement('button'), { type: 'button', textContent: label, title, ariaLabel: title, ariaPressed: String(pressed), onclick });
   const set = change => { view = { ...view, ...change }; draw(); post('/view', change); };
