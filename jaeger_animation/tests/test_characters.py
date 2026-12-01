@@ -139,14 +139,15 @@ def test_folders_without_a_manifest_are_skipped(tmp_path):
     assert discover_characters(tmp_path) == {}
 
 
-def test_a_broken_pack_raises_rather_than_vanishing(tmp_path):
-    """Opposite of module discovery's fail-soft: a pack the operator
-    put here is meant to work, so a typo must not silently disappear."""
+def test_a_broken_pack_is_reported_without_hiding_valid_packs(tmp_path):
+    """Discovery reports broken packs; explicitly loading one still fails."""
     d = tmp_path / "broken"
     d.mkdir()
     (d / "character.yaml").write_text("schema: character/v1\nkind: banana\n")
+    with pytest.warns(RuntimeWarning, match="broken.*banana"):
+        assert discover_characters(tmp_path) == {}
     with pytest.raises(CharacterError):
-        discover_characters(tmp_path)
+        load_character(d)
 
 
 def test_builtin_dir_is_inside_the_package():

@@ -1,3 +1,14 @@
+# Jaeger mascot renderer — December 1, 2026
+
+The pack loader and renderer accept `jaeger-head` with `2d`, `3d`, and `led`
+presets. The vector and geometric 3D shells share one animated face with the
+face-only screen output. `defaults.accent` or the renderer page's `accent`
+query parameter accepts a six-digit hex color for the crest and side panels;
+invalid values use blue. Existing avatar-control/v1 emotion, gaze, jaw and Stop
+commands drive all views. Three.js runtime build files are now tracked so a
+fresh checkout/wheel can load its renderer. The existing discovery warning
+behavior is also reflected in its stale test and docstring. This adds no agent or physical hardware control.
+
 # STATUS — JaegerAnimation
 
 **0.1.0 · 2026-07-26 · all six adapters render; ships a character.**

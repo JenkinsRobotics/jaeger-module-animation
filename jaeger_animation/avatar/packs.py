@@ -220,6 +220,7 @@ def load_pack(folder: Path, *, verify_sources: bool = False) -> dict:
                 "nori-anime": {"nori", "ace", "sol"},
                 "nori-3d": {"astro", "cube", "droid", "human", "truth"},
                 "jaeger-study": {'daft_punk_2', 'tars', 'kamina', 'jarvis', 'eve', 'patric', 'helldiver', 'anakin_skywalker', 'glados', 'daft_punk_1', 'simon', 'hal_9000', 'paul_atreides', 'eren_yeager', 'bender', 'lelouch'},
+                "jaeger-head": {"2d", "3d", "led"},
                 "nori-led": {"mochi", "visor"}, "kin-momo": {"momo", "jp01"},
             }
             if render.get("preset") not in presets.get(render.get("adapter"), set()):

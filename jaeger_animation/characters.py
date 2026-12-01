@@ -203,8 +203,9 @@ def discover_characters(
 
     Defaults to this module's built-ins. Mirrors JaegerOS's
     ``discover_modules()``: a directory without a manifest is skipped
-    silently (not every folder is a pack), but a directory WITH a broken
-    one raises — a malformed pack must fail loudly, not vanish.
+    silently (not every folder is a pack). A broken manifest is reported in
+    a warning and skipped so other characters remain available. Direct
+    load_character() calls still raise CharacterError.
     """
     if roots is None:
         roots = (BUILTIN_DIR,)

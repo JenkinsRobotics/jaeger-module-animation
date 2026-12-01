@@ -1,3 +1,4 @@
+import {JaegerHead} from './render-jaeger-head.js';
 import {StudyCharacter} from './render-studies.js';
 import {OledFace, VisorFace} from './render-led.js';
 import {AnimeChar} from './render-anime.js';
@@ -34,6 +35,7 @@ export function charactersFromPacks(packs) {
     const look=rep.look||{}, filter=filterCss(look.filter);
     const build=(c,ov)=>{
       switch(rep.adapter){
+        case 'jaeger-head':return new JaegerHead(c,rep);
         case 'jaeger-study':return new StudyCharacter(c,rep.preset);
         case 'nori-vrm':return new VrmChar(c,ov,rep.asset);
         case 'nori-anime':return new AnimeChar(c,ov,rep.preset,look.palette);

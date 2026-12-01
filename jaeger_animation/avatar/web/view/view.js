@@ -12,6 +12,7 @@ for await (const { width, height, rgb } of frames(`/stream?token=${token}`)) {
   const image = g.createImageData(width, height), px = image.data;
   for (let i = 0, o = 0; i < rgb.length; i += 3, o += 4) { px[o] = rgb[i]; px[o + 1] = rgb[i + 1]; px[o + 2] = rgb[i + 2]; px[o + 3] = 255; }
   g.putImageData(image, 0, 0);
+  if (shown === 0) note.textContent = `${width} × ${height} · Live`;
   if (++shown % 30 === 0) { const now = performance.now(); note.textContent = `${width} × ${height} · ${Math.round(30000 / (now - since))} fps`; since = now; }
 }
 note.textContent = 'The stream ended.';

@@ -20,6 +20,7 @@ addEventListener('unhandledrejection', failed);
 
 try {
   const { character, face, offers } = await loadLook(pane, await link.look());
+  if (q.has('accent')) face.setAccent?.(q.get('accent'));
   await link.offers(offers);
   await link.status('');
   run({ character, face, pane, out, fps, link });

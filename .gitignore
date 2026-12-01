@@ -72,3 +72,7 @@ pyproject.toml
 __pycache__/
 *.pyc
 .DS_Store
+
+# Runtime Three.js distribution, not a local build output.
+!jaeger_animation/avatar/web/vendor/three/build/
+!jaeger_animation/avatar/web/vendor/three/build/*.js

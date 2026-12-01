@@ -19,7 +19,7 @@
   "kin-character.js": "7cf5d98429ae341acc535e9cd5e68c858152ae06214afa5e270ea2e05c44b44d",
   "model-map.js": "f38691f0ab2fe8e8d1cac631cb9b96fddcf1282ba9df61240f9dc0e7aa29ef9a",
   "motion.js": "44d1cf861f151e7abfcdefc846ffbab62f71c6e8608083371291d2adb03487df",
-  "pack-library.js": "32263254afef0af22a8d6ec59c9b2f0c703bd46c77c0cf8ba7e199247a26e00e",
+  "pack-library.js": "25d24b9fa127042fe6c416b5be6bef679d829e1d998a3d12b693b719cef83969",
   "render-3d.js": "2226bee8708fd3005f6ee451ccb70a1706fb6bdd21a0e673d697982c14ecd2d8",
   "render-anime.js": "13e794395de789f2ad476b0e0728fee2b4bb055cc273af6e0665e35e948f8af4",
   "render-led.js": "c178b3962e4615f9fd1c982c12319a3f3d60ca92df501449c2c29c87a0a465d7",
@@ -35,7 +35,8 @@
   "vendor/three/examples/jsm/loaders/GLTFLoader.js": "532ac726e120039acbcd6cf54328c57acbf7b438176afaa6951257126d11bff1",
   "vendor/three/examples/jsm/utils/BufferGeometryUtils.js": "7bda2a8ba836b2bcf67cb938d4b9e1bb5d1b1bc616817103ed858c0b58296ce7",
   "vendor/three/examples/jsm/utils/SkeletonUtils.js": "b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f",
-  "vendor/three-vrm.module.min.js": "99f943e956e52dbf52bbe418899e8a8ae5e35f5c79a94ab8e404926afc620bf2"
+  "vendor/three-vrm.module.min.js": "99f943e956e52dbf52bbe418899e8a8ae5e35f5c79a94ab8e404926afc620bf2",
+  "render-jaeger-head.js": "67ec11693bf691ba6d469156e85d0017169b30fdeab678c98c4ca35ca1d22911"
  },
  "changed_here": {
   "kin/renderer.js": "November 30, 2026: draws with three's WebGPURenderer where the browser has WebGPU (?gpu=webgl keeps WebGL); MToon through three-vrm's node material. JaegerAvatar's copy is still the WebGL one."
