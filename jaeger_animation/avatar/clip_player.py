@@ -38,7 +38,7 @@ class ClipPlayer:
                     continue
                 self._play(self.wanted())
                 self._stop.wait(1 / self.channel.fps)   # between passes: an expression that yields no frame must not spin
-        except Exception as exc:  # noqa: BLE001  a look that cannot play says why on its channel; it does not die silently
+        except (Exception, SystemExit) as exc:  # noqa: BLE001  whatever stops it is said on the channel; it does not die silently
             self.channel.status = f"{self.name}: {exc}"
 
     def _play(self, command):

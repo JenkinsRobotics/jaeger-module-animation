@@ -10,7 +10,7 @@ exactly as they read an avatar. It has no feelings to be told: it plays what it 
 """
 from pathlib import Path
 
-from ..adapters import EXTENSION_MAP, adapter_for_path
+from ..adapters import ADAPTERS, EXTENSION_MAP, adapter_for_path
 from .clip_player import ClipPlayer
 from .control import Controller
 from .host_server import HostServer
@@ -27,6 +27,8 @@ class AssetBody:
         if not adapter and self.asset.suffix.lower() not in EXTENSION_MAP:
             raise ValueError(f"Nothing here plays a {self.asset.suffix or 'nameless'} file; it plays {', '.join(sorted(EXTENSION_MAP))}")
         self.adapter = adapter or adapter_for_path(str(self.asset))
+        if self.adapter not in ADAPTERS:
+            raise ValueError(f"There is no player called {self.adapter!r}; there are {', '.join(sorted(ADAPTERS))}")
         self.params = dict(params or {})
         self.name = self.asset.name
         self.channel = Channel(width, height, fps)

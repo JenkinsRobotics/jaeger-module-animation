@@ -64,3 +64,30 @@ def test_an_asset_that_breaks_while_playing_says_why(opened, tmp_path):
         if body.status:
             break
     assert "broken.gif" in body.status
+
+
+def test_a_motion_script_cannot_name_a_file_outside_its_project_or_code_outside_the_allowed_folders(opened, tmp_path):
+    """A script is text a page may have written: a MATH line must not be a way to run any file on the machine."""
+    project = tmp_path / "project"
+    (project / "assets/mscripts").mkdir(parents=True); (project / "assets/math").mkdir(); (project / "tools").mkdir()
+    marker = tmp_path / "ran.txt"
+    code = f"open({str(marker)!r}, 'w').write('ran')\n"
+    (tmp_path / "outside.py").write_text(code); (project / "tools/inside.py").write_text(code)
+    script = "[Resources start]\nK[1]: '{}'\n[Resources end]\n\n[Main start]\nMATH K[1] D[1.0]\n[Main end]\n"
+    for name, target, params in (("out", "../../../outside.py", {}), ("abs", str(tmp_path / "outside.py"), {}),
+                                 ("tools", "tools/inside.py", {"code_roots": [str(project / "assets/math")]})):
+        (project / f"assets/mscripts/{name}.mscript").write_text(script.format(target))
+        body = opened(project / f"assets/mscripts/{name}.mscript", width=8, height=8, params=params)
+        for _ in range(30):
+            next(body._reader)
+            if body.status:
+                break
+        assert "outside" in body.status, (name, body.status)
+        assert not marker.exists(), f"{name}: the file was run"
+
+
+def test_an_unknown_player_is_refused_when_the_body_is_made(tmp_path):
+    from PIL import Image as I
+    I.new("RGB", (2, 2)).save(tmp_path / "a.png")
+    with pytest.raises(ValueError, match="no player called"):
+        AssetBody(tmp_path / "a.png", adapter="nonsense")

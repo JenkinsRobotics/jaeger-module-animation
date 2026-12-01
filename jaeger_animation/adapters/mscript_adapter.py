@@ -72,6 +72,7 @@ class MScriptAdapter:
         self._height = 0
         self._params: dict = {}
         self._asset_root: pathlib.Path | None = None
+        self._code_roots: tuple[pathlib.Path, ...] = ()
         self._start_t: float | None = None
         self._finished = False
         self._last: FrameBuffer | None = None
@@ -102,6 +103,8 @@ class MScriptAdapter:
         script_path = pathlib.Path(asset_path).resolve()
         self._asset_root = (pathlib.Path(root).resolve() if root
                             else script_path.parent.parent.parent)
+        # Where a script's MATH lines may take code from; the whole project unless the host narrows it.
+        self._code_roots = tuple(pathlib.Path(r).resolve() for r in p.pop("code_roots", None) or (self._asset_root,))
         self._params = p
         self._script = MscriptScript(str(script_path))
         self._active = None
@@ -185,6 +188,14 @@ class MScriptAdapter:
         path = pathlib.Path(raw)
         if not path.is_absolute() and self._asset_root is not None:
             path = self._asset_root / raw
+        # A script is text someone wrote; what it names must stay inside the project it belongs to. Without this a
+        # script could name any file on the machine, and a MATH line would import and run it.
+        if self._asset_root is not None:
+            path = path.resolve()
+            if not path.is_relative_to(self._asset_root):
+                raise PermissionError(f"motion script names a file outside its project: {raw}")
+            if path.suffix.lower() == ".py" and not any(path.is_relative_to(root) for root in self._code_roots):
+                raise PermissionError(f"motion script names code outside the folders code may be played from: {raw}")
         if not path.exists():
             raise FileNotFoundError(
                 f"motion script references a missing asset: {raw} "
