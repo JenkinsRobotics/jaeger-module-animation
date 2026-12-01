@@ -20,10 +20,19 @@ def reading(audio):
     return got, thread
 
 
+def taken(got, count, within=2.0):
+    import time
+    until = time.monotonic() + within
+    while len(got) < count and time.monotonic() < until:
+        time.sleep(0.005)
+    assert len(got) >= count
+
+
 def test_a_clip_arrives_as_rate_length_and_sixteen_bit_sound():
     audio = AudioChannel(); got, thread = reading(audio)
     audio.put(np.array([0.0, 1.0, -1.0, 2.0], dtype=np.float32), 24000)      # 2.0 is clipped, not wrapped
-    audio.stop(24000); audio.close(); thread.join(2)
+    taken(got, 1)                                                              # a stop throws away what has not been taken yet
+    audio.stop(24000); taken(got, 2); audio.close(); thread.join(2)
     assert struct.unpack("<II", got[0][:8]) == (24000, 8)
     assert np.frombuffer(got[0][8:], "<i2").tolist() == [0, 32767, -32767, 32767]
     assert got[1] == struct.pack("<II", 24000, 0)                             # stop: nothing follows the header
@@ -55,7 +64,28 @@ def test_the_tee_feeds_the_speaker_and_the_stream():
         def play(self, samples, rate): self.calls.append(("play", len(samples), rate))
         def stop(self): self.calls.append(("stop",))
     audio = AudioChannel(); got, thread = reading(audio)
-    tee = Tee(Speaker(), audio); tee.play(np.zeros(3, dtype=np.float32), 24000); tee.stop()
+    tee = Tee(Speaker(), audio); tee.play(np.zeros(3, dtype=np.float32), 24000); taken(got, 1); tee.stop(); taken(got, 2)
     Tee(None, audio).play(np.zeros(1, dtype=np.float32), 24000)                # no speaker: the stream alone
-    audio.close(); thread.join(2)
+    taken(got, 3); audio.close(); thread.join(2)
     assert Speaker.calls == [("play", 3, 24000), ("stop",)] and len(got) == 3
+
+
+def test_a_stop_is_never_the_chunk_a_slow_reader_loses():
+    import jaeger_animation.avatar.audio as module
+    audio = AudioChannel(); reader = audio.read()
+    first = threading.Thread(target=lambda: next(reader), daemon=True); first.start()
+    while not audio.readers:
+        pass
+    for _ in range(module.BACKLOG * 3):
+        audio.put(np.zeros(1, dtype=np.float32), 8000)
+    first.join(2)
+    audio.stop(8000)
+    assert next(reader) == struct.pack("<II", 8000, 0)       # everything she was saying is dropped; the stop is what arrives
+
+
+def test_a_silence_sends_a_chunk_of_nothing_so_a_gone_reader_is_noticed(monkeypatch):
+    import jaeger_animation.avatar.audio as module
+    monkeypatch.setattr(module, "QUIET_S", 0.05)
+    reader = AudioChannel().read()
+    assert next(reader) == struct.pack("<II", 0, 0)
+    reader.close()

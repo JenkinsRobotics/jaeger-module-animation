@@ -46,9 +46,7 @@ class PackBody(Body):
         shared = set()
         if self.live:
             drawn = look_data(self.folder, self.key)     # refused now, by name, when the page could not draw it
-            shared.add(drawn["id"])                      # a screen look is worn by another pack's screen body
-            if drawn["representations"][0].get("preset") == "jp01":
-                shared.add("jp01")                       # JP01's face packs draw on the JP01 pack's model
+            shared.add(drawn["id"])                      # a screen look is worn by another pack's screen body: the one case of a second pack
         self.channel = Channel(width, height, fps)       # first: a size that is refused must leave nothing running
         profile = data.get("profiles", {}).get(data.get("default_profile"), {})
         self.sheet = profile.get("character", {})        # who she is, as her pack says: for whoever gives her a mind and a voice

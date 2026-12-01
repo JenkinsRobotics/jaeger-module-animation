@@ -6,7 +6,7 @@
 
 A wire chunk is 8 bytes (the sample rate and the number of bytes that follow, both 32-bit, little-endian) and then
 that many bytes of signed 16-bit mono sound. A chunk of 0 bytes means "stop what you are playing": she was
-interrupted. A reader hears only what is said after it joined. Nothing here knows what is reading.
+interrupted. A chunk with rate 0 is silence passing (sent every few seconds of quiet) and is ignored. A reader hears only what is said after it joined. Nothing here knows what is reading.
 """
 import queue
 import struct
@@ -15,11 +15,15 @@ import threading
 import numpy as np
 
 HEAD = struct.Struct("<II")
+QUIET_S = 5                               # how long a silence lasts before a reader is sent a chunk of nothing
 BACKLOG = 64                              # chunks a slow reader may fall behind by before the oldest are dropped
 
 
 def chunk(rate, pcm=b""):
     return HEAD.pack(int(rate), len(pcm)) + pcm
+
+
+QUIET = chunk(0)                          # rate 0: not sound and not a stop; a reader ignores it
 
 
 class AudioChannel:
@@ -43,7 +47,12 @@ class AudioChannel:
         self._send(chunk(rate, pcm))
 
     def stop(self, rate=0):
-        self._send(chunk(rate))
+        """She was interrupted. What a reader had not yet taken is thrown away with it, so the stop is never the chunk lost."""
+        with self._lock:
+            for q in self._readers:
+                while not q.empty():
+                    q.get_nowait()
+                q.put_nowait(chunk(rate))
 
     def read(self):
         q = queue.Queue(BACKLOG)
@@ -52,7 +61,13 @@ class AudioChannel:
                 return
             self._readers.add(q)
         try:
-            while (wire := q.get()) is not None:
+            while True:
+                try:
+                    wire = q.get(timeout=QUIET_S)
+                except queue.Empty:
+                    wire = QUIET               # nothing said: a chunk of nothing, so a reader that has gone is noticed and let go
+                if wire is None:
+                    return
                 yield wire
         finally:
             with self._lock:
