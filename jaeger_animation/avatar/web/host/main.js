@@ -12,6 +12,17 @@ const pane = document.querySelector('#pane'), out = document.querySelector('#out
 const scale = Math.max(1, Math.min(8, Math.ceil(256 / Math.min(w, h)), Math.floor(2048 / Math.max(w, h))));   // never past 2048 on the long side
 pane.style.width = w * scale + 'px'; pane.style.height = h * scale + 'px';
 out.width = w; out.height = h;
+// A host can show this same renderer directly, while still producing frames at
+// the requested pixel size. CSS fitting never changes the stream dimensions.
+if (q.get('preview') === '1') {
+  const fit = () => {
+    pane.style.position = 'absolute';
+    pane.style.left = (innerWidth - w * scale) / 2 + 'px';
+    pane.style.top = (innerHeight - h * scale) / 2 + 'px';
+    pane.style.transform = `scale(${Math.min(innerWidth / (w * scale), innerHeight / (h * scale))})`;
+  };
+  addEventListener('resize', fit); fit();
+}
 if (q.get('bg')) document.body.dataset.bg = q.get('bg');
 
 const failed = error => link.status(String(error?.message ?? error?.reason?.message ?? error?.reason ?? error));

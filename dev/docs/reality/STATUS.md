@@ -5,7 +5,9 @@ presets. The vector and geometric 3D shells share one animated face with the
 face-only screen output. `defaults.accent` or the renderer page's `accent`
 query parameter accepts a six-digit hex color for the crest and side panels;
 invalid values use blue. Existing avatar-control/v1 emotion, gaze, jaw and Stop
-commands drive all views. Three.js runtime build files are now tracked so a
+commands drive all views. A `preview=1` renderer-page option fits the
+live canvas into its host window without changing stream dimensions; Agent
+uses this direct preview to avoid a second RGB decoding loop in WebKit. Three.js runtime build files are now tracked so a
 fresh checkout/wheel can load its renderer. The existing discovery warning
 behavior is also reflected in its stale test and docstring. This adds no agent or physical hardware control.
 
