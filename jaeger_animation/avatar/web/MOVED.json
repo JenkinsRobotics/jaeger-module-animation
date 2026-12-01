@@ -36,5 +36,8 @@
   "vendor/three/examples/jsm/utils/BufferGeometryUtils.js": "7bda2a8ba836b2bcf67cb938d4b9e1bb5d1b1bc616817103ed858c0b58296ce7",
   "vendor/three/examples/jsm/utils/SkeletonUtils.js": "b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f",
   "vendor/three-vrm.module.min.js": "99f943e956e52dbf52bbe418899e8a8ae5e35f5c79a94ab8e404926afc620bf2"
+ },
+ "changed_here": {
+  "kin/renderer.js": "November 30, 2026: draws with three's WebGPURenderer where the browser has WebGPU (?gpu=webgl keeps WebGL); MToon through three-vrm's node material. JaegerAvatar's copy is still the WebGL one."
  }
 }

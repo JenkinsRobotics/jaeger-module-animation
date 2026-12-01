@@ -5,12 +5,15 @@ import re
 
 from jaeger_animation.avatar import WEB
 
-MOVED = json.loads((WEB / "MOVED.json").read_text())["files"]
+RECORD = json.loads((WEB / "MOVED.json").read_text())
+MOVED, CHANGED = RECORD["files"], RECORD.get("changed_here", {})   # CHANGED: files this repo has since edited, each with why
 
 
 def test_every_moved_file_matches_its_recorded_hash():
     assert len(MOVED) > 20
-    assert [n for n, digest in MOVED.items() if hashlib.sha256((WEB / n).read_bytes()).hexdigest() != digest] == []
+    differ = [n for n, digest in MOVED.items() if hashlib.sha256((WEB / n).read_bytes()).hexdigest() != digest]
+    assert sorted(differ) == sorted(CHANGED), "a moved file differs from its source without a line in MOVED.json's changed_here saying why"
+    assert all(len(why) > 20 for why in CHANGED.values())
 
 
 def test_every_relative_import_resolves_inside_web():

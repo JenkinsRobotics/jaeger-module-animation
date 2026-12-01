@@ -240,3 +240,14 @@ def test_every_look_in_the_catalog_gives_a_picture():
     print(f"\n{drawn} looks drew a picture, {len(worn)} of them screen looks worn by a screen body: {worn}")
     assert not failures, "\n".join(failures)
     assert drawn == 109
+
+
+@pytest.mark.gpu
+def test_a_three_js_look_draws_with_webgpu_and_with_webgl_when_asked(opened):
+    """The KIN stage (JP01, Momo, Vita's KIN look) uses WebGPU where the browser has it, and WebGL when told to."""
+    for gpu, least in (("webgpu", {"webgpu", "webgl"}), ("webgl", {"webgl"})):     # a machine without WebGPU falls back by itself
+        body = opened(pack=CATALOG / "jp01", width=96, height=96, gpu=gpu)
+        picture(body)
+        assert body.renderer in least and body.status == ""
+    with pytest.raises(ValueError):
+        open_body(pack=CATALOG / "jp01", gpu="vulkan")

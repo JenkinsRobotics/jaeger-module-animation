@@ -3,7 +3,10 @@ import {bindHands,poseHand} from './hands.js';
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {VRMLoaderPlugin,VRMUtils} from '@pixiv/three-vrm';
+import {VRMLoaderPlugin,VRMUtils,MToonMaterialLoaderPlugin} from '@pixiv/three-vrm';
+import {WebGPURenderer} from 'three/webgpu';import {MToonNodeMaterial} from '@pixiv/three-vrm/nodes';
+// WebGPU where the browser has it (?gpu=webgl keeps the WebGL renderer). three's WebGPURenderer falls back to WebGL 2 by itself when there is no adapter.
+const GPU=!!navigator.gpu&&new URLSearchParams(location.search).get('gpu')!=='webgl';
 import {bindFace,applyFace} from './vrm-face.js';
 import {FaceAnimator,drawFace,REACTIONS,FACE_MOODS} from './eyes.js?v=momo-4';
 import {WAKE,wakeFace,ringLevels,addRing,FACES} from './jp01.js';import './styles.js';
@@ -44,7 +47,7 @@ export class AvatarStage {
  constructor(container,canvas=null,options={}){
   this.label=options.label||'momo';this.shape=options.shape||'momo';this.faceStyle=options.face;
   this.container=container;this.character='robot';this.onTwos=false;this.turn=0;this.targetTurn=0;this.lastPose=-1;this.frame=0;this.ready=false;this.disposed=false;
-  this.renderer=new THREE.WebGLRenderer({canvas:canvas||undefined,antialias:true,alpha:true,preserveDrawingBuffer:true});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.3;container.appendChild(this.renderer.domElement);this.renderer.domElement.setAttribute('aria-label','Animated companion. Move your pointer to guide its gaze.');
+  this.renderer=GPU?new WebGPURenderer({canvas:canvas||undefined,antialias:true,alpha:true}):new THREE.WebGLRenderer({canvas:canvas||undefined,antialias:true,alpha:true,preserveDrawingBuffer:true});this.gpuReady=!GPU;if(GPU)this.renderer.init().then(()=>{this.gpuReady=true;this.api=this.renderer.backend?.isWebGPUBackend?'webgpu':'webgl';},error=>{this.loadError='The GPU renderer did not start: '+error.message;console.error(error);});else this.api='webgl';this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.3;container.appendChild(this.renderer.domElement);this.renderer.domElement.setAttribute('aria-label','Animated companion. Move your pointer to guide its gaze.');
   this.scene=new THREE.Scene();this.camera=new THREE.PerspectiveCamera(24,1,.1,100);this.camera.position.set(0,1.28,6.8);this.camera.lookAt(0,1.07,0);
   this.ambient=new THREE.HemisphereLight(0xffeddf,0x8d6a90,2.3);this.scene.add(this.ambient);
   const key=this.key=new THREE.DirectionalLight(0xffe1c5,3.2);key.position.set(-3,5,5);this.scene.add(key);
@@ -70,7 +73,7 @@ export class AvatarStage {
   const shape=new THREE.Shape(),w=1.43,h=.96,r=.18;
   shape.moveTo(-w/2+r,-h/2);shape.lineTo(w/2-r,-h/2);shape.quadraticCurveTo(w/2,-h/2,w/2,-h/2+r);shape.lineTo(w/2,h/2-r);shape.quadraticCurveTo(w/2,h/2,w/2-r,h/2);shape.lineTo(-w/2+r,h/2);shape.quadraticCurveTo(-w/2,h/2,-w/2,h/2-r);shape.lineTo(-w/2,-h/2+r);shape.quadraticCurveTo(-w/2,-h/2,-w/2+r,-h/2);
   const bezel=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:.06,bevelEnabled:true,bevelThickness:.025,bevelSize:.025,bevelSegments:4,curveSegments:12}),new THREE.MeshPhysicalMaterial({color:0x091416,roughness:.24,metalness:.18,clearcoat:.8}));add(root,bezel,0,.035,.44);
-  this.face=document.createElement('canvas');this.face.width=1024;this.face.height=640;this.ctx=this.face.getContext('2d');this.faceTexture=new THREE.CanvasTexture(this.face);this.faceTexture.colorSpace=THREE.SRGBColorSpace;this.faceTexture.minFilter=THREE.LinearMipmapLinearFilter;this.faceTexture.anisotropy=Math.min(8,this.renderer?.capabilities.getMaxAnisotropy()||1);// mipmaps keep vector faces crisp when the 1024px canvas is shown small
+  this.face=document.createElement('canvas');this.face.width=1024;this.face.height=640;this.ctx=this.face.getContext('2d');this.faceTexture=new THREE.CanvasTexture(this.face);this.faceTexture.colorSpace=THREE.SRGBColorSpace;this.faceTexture.minFilter=THREE.LinearMipmapLinearFilter;this.faceTexture.anisotropy=Math.min(8,(this.renderer?.capabilities?this.renderer.capabilities.getMaxAnisotropy():8)||1);// mipmaps keep vector faces crisp when the 1024px canvas is shown small
   this.screen=add(root,new THREE.Mesh(new THREE.PlaneGeometry(1.32,.825),new THREE.MeshBasicMaterial({map:this.faceTexture,transparent:true,toneMapped:false,depthWrite:false})),0,.035,.531);
   this.faceAnimator=new FaceAnimator();
   for(const side of [-1,1]){const pivot=add(root,mesh(new THREE.CylinderGeometry(.13,.13,.035,40),0x8b9d91,.4,.2),side*.825,.07,0);pivot.rotation.z=Math.PI/2;const centre=add(root,mesh(new THREE.CylinderGeometry(.065,.065,.041,32),0xe9d8b7,.4),side*.837,.07,0);centre.rotation.z=Math.PI/2;
@@ -108,7 +111,7 @@ export class AvatarStage {
   const S=.8,r=.07,shape=new THREE.Shape();
   shape.moveTo(-S/2+r,-S/2);shape.lineTo(S/2-r,-S/2);shape.quadraticCurveTo(S/2,-S/2,S/2,-S/2+r);shape.lineTo(S/2,S/2-r);shape.quadraticCurveTo(S/2,S/2,S/2-r,S/2);shape.lineTo(-S/2+r,S/2);shape.quadraticCurveTo(-S/2,S/2,-S/2,S/2-r);shape.lineTo(-S/2,-S/2+r);shape.quadraticCurveTo(-S/2,-S/2,-S/2+r,-S/2);
   add(head,new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:.04,bevelEnabled:true,bevelThickness:.02,bevelSize:.02,bevelSegments:4,curveSegments:12}),new THREE.MeshPhysicalMaterial({color:0x091416,roughness:.24,metalness:.18,clearcoat:.8})),0,y0+.07,.5);
-  this.face=document.createElement('canvas');this.face.width=this.face.height=1024;this.ctx=this.face.getContext('2d');this.faceTexture=new THREE.CanvasTexture(this.face);this.faceTexture.colorSpace=THREE.SRGBColorSpace;this.faceTexture.minFilter=THREE.LinearMipmapLinearFilter;this.faceTexture.anisotropy=Math.min(8,this.renderer?.capabilities.getMaxAnisotropy()||1);
+  this.face=document.createElement('canvas');this.face.width=this.face.height=1024;this.ctx=this.face.getContext('2d');this.faceTexture=new THREE.CanvasTexture(this.face);this.faceTexture.colorSpace=THREE.SRGBColorSpace;this.faceTexture.minFilter=THREE.LinearMipmapLinearFilter;this.faceTexture.anisotropy=Math.min(8,(this.renderer?.capabilities?this.renderer.capabilities.getMaxAnisotropy():8)||1);
   this.faceLayout={scale:1.55,spread:.8};
   this.screen=add(head,new THREE.Mesh(new THREE.PlaneGeometry(.74,.74),new THREE.MeshBasicMaterial({map:this.faceTexture,transparent:true,toneMapped:false,depthWrite:false})),0,y0+.07,.565);
   this.faceAnimator=new FaceAnimator();
@@ -210,7 +213,7 @@ export class AvatarStage {
  async loadClassicAvatar(url='/models/vita.vrm'){
   const generation=this.loadGeneration=(this.loadGeneration||0)+1;
   try{
-   const loader=new GLTFLoader();loader.register(parser=>new VRMLoaderPlugin(parser));const gltf=await loader.loadAsync(url);const next=gltf.userData.vrm;if(!next)throw Error('This file does not contain a VRM humanoid.');if(generation!==this.loadGeneration){VRMUtils.deepDispose(next.scene);return false;}
+   const loader=new GLTFLoader();loader.register(parser=>new VRMLoaderPlugin(parser,GPU?{mtoonMaterialPlugin:new MToonMaterialLoaderPlugin(parser,{materialType:MToonNodeMaterial})}:undefined));const gltf=await loader.loadAsync(url);const next=gltf.userData.vrm;if(!next)throw Error('This file does not contain a VRM humanoid.');if(generation!==this.loadGeneration){VRMUtils.deepDispose(next.scene);return false;}
    const previous=this.vrm;this.vrm=next;VRMUtils.removeUnnecessaryVertices(this.vrm.scene);VRMUtils.combineSkeletons(this.vrm.scene);VRMUtils.rotateVRM0(this.vrm);this.anime.add(this.vrm.scene);
    if(previous){previous.scene.removeFromParent();VRMUtils.deepDispose(previous.scene);}
    this.faceBindings=bindFace(this.vrm.scene,gltf.parser);this.bones=this.vrm.humanoid;this.rest=new Map();for(const node of Object.values(this.bones.normalizedHumanBones)){this.rest.set(node.node,node.node.quaternion.clone());}
@@ -222,7 +225,7 @@ export class AvatarStage {
     if(upper&&lower&&hand){const a=upper.getWorldPosition(new THREE.Vector3()),b=lower.getWorldPosition(new THREE.Vector3()),c=hand.getWorldPosition(new THREE.Vector3()),thigh=this.bones.getNormalizedBoneNode(side+'UpperLeg'),shin=this.bones.getNormalizedBoneNode(side+'LowerLeg');const legLength=thigh&&shin&&foot?thigh.getWorldPosition(new THREE.Vector3()).distanceTo(shin.getWorldPosition(new THREE.Vector3()))+shin.getWorldPosition(new THREE.Vector3()).distanceTo(foot.getWorldPosition(new THREE.Vector3())):0;this.limbs[side]={upper,lower,hand,s,length:a.distanceTo(b)+b.distanceTo(c),legLength,fingerAxis:this.bones.getNormalizedBoneNode(side+'MiddleProximal')?hand.worldToLocal(this.bones.getNormalizedBoneNode(side+'MiddleProximal').getWorldPosition(new THREE.Vector3())).normalize():new THREE.Vector3(s,0,0),footRest:foot?this.anime.worldToLocal(foot.getWorldPosition(new THREE.Vector3())):null};}}
    for(const name of ['happy','sad','angry','surprised','relaxed']){const expression=this.vrm.expressionManager.getExpression(name);if(expression){expression.overrideBlink='none';expression.overrideMouth='none';}}
    this.vrm.scene.traverse(obj=>{if(!obj.isMesh)return;obj.frustumCulled=false;const mats=Array.isArray(obj.material)?obj.material:[obj.material];
-    for(const m of mats){if(m.isMToonMaterial){m.shadingToonyFactor=1;m.outlineWidthFactor=m.name?.includes('HAIR')?.00065:.0015;m.outlineColorFactor?.set(0x332735);m.needsUpdate=true;}
+    for(const m of mats){if(m.isMToonMaterial||m.isMToonNodeMaterial){m.shadingToonyFactor=1;m.outlineWidthFactor=m.name?.includes('HAIR')?.00065:.0015;m.outlineColorFactor?.set(0x332735);m.needsUpdate=true;}
      if(url==='/models/avatar.vrm'&&m.name==='Bottoms_01_CLOTH'){m.map=null;m.color.set(0x829383);if(m.shadeColorFactor)m.shadeColorFactor.set(0x536654);m.shadeMultiplyTexture=null;m.needsUpdate=true;}
      if(m.name?.includes('Brow')){m.depthTest=false;m.depthWrite=false;obj.renderOrder=30;}
     }
@@ -311,7 +314,7 @@ export class AvatarStage {
   this.vrm.update(dt);
  }
  get canvas(){return this.character==='robot'||this.classic?this.renderer.domElement:this.imported.canvas;}
- renderHeld(){if(this.character==='robot'||this.classic)this.renderer.render(this.scene,this.camera);}
+ renderHeld(){if(this.character==='robot'||this.classic)this.paint();}
  update(v,dt,t){
   this.lastValues=v;this.lastTime=t;
   if(this.character!=='robot'&&!this.classic&&this.imported){this.turn+=(this.targetTurn-this.turn)*(1-Math.exp(-dt*8));this.imported.draw(this.character,v,dt,t,this);this.frame++;return;}
@@ -335,7 +338,7 @@ export class AvatarStage {
   if(this.character==='anime'&&this.onTwos)this.vrm?.update(dt);
   if(this.character==='anime'&&this.facePose&&this.faceBindings?.detailed)applyFace(this.faceBindings,this.facePose,this.onTwos);
   this.shadow.position.x=this.character==='robot'?0:v.shiftX;this.shadow.scale.setScalar(this.character==='robot'?.75:1-Math.min(.3,Math.max(0,v.lift)*.7));this.shadow.material.opacity=this.character==='robot'?.9:1-Math.min(.5,Math.max(0,v.lift));
-  if(this.character==='anime'||this.shape==='jp01')this.updateEffects(v,t);else for(const sprite of this.effectSprites)sprite.visible=false;this.dust.rotation.y=0;this.renderer.render(this.scene,this.camera);this.frame++;
+  if(this.character==='anime'||this.shape==='jp01')this.updateEffects(v,t);else for(const sprite of this.effectSprites)sprite.visible=false;this.dust.rotation.y=0;this.paint();this.frame++;
  }
  screenshot(){return this.canvas.toDataURL('image/png');}
  turnaround(){
@@ -352,9 +355,10 @@ export class AvatarStage {
   const c=document.createElement('canvas');c.width=1600;c.height=640;const ctx=c.getContext('2d');ctx.fillStyle='#302735';ctx.fillRect(0,0,c.width,c.height);const oldAngle=this.cast.rotation.y,oldPortrait=this.portrait;this.portrait=false;this.frameCamera();
   ctx.fillStyle='#f3d7b7';ctx.font='26px Georgia';ctx.fillText(`KIN / ${this.character==='robot'?'Momo — original character':'Vita — VRoid Project / CC0'}`,30,40);
   for(const [i,angle] of [0,.65,Math.PI/2,Math.PI].entries()){
-   this.cast.rotation.y=angle;this.renderer.render(this.scene,this.camera);const source=this.renderer.domElement;const h=520,w=h*source.width/source.height;ctx.save();ctx.beginPath();ctx.rect(i*400,60,400,520);ctx.clip();ctx.drawImage(source,i*400+(400-w)/2,60,w,h);ctx.restore();ctx.fillStyle='#bba5b7';ctx.font='13px sans-serif';ctx.fillText(['FRONT','THREE-QUARTER','SIDE','BACK'][i],i*400+25,610);
+   this.cast.rotation.y=angle;this.paint();const source=this.renderer.domElement;const h=520,w=h*source.width/source.height;ctx.save();ctx.beginPath();ctx.rect(i*400,60,400,520);ctx.clip();ctx.drawImage(source,i*400+(400-w)/2,60,w,h);ctx.restore();ctx.fillStyle='#bba5b7';ctx.font='13px sans-serif';ctx.fillText(['FRONT','THREE-QUARTER','SIDE','BACK'][i],i*400+25,610);
   }
-  this.cast.rotation.y=oldAngle;this.portrait=oldPortrait;this.frameCamera();this.renderer.render(this.scene,this.camera);return c.toDataURL('image/png');
+  this.cast.rotation.y=oldAngle;this.portrait=oldPortrait;this.frameCamera();this.paint();return c.toDataURL('image/png');
  }
+ paint(){if(this.gpuReady)this.renderer.render(this.scene,this.camera);}
  dispose(){this.resizeObserver.disconnect();this.imported.dispose();this.renderer.dispose();this.disposed=true;}
 }

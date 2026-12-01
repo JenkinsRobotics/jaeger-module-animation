@@ -21,6 +21,10 @@ export async function loadLook(pane, pack) {
   if (pack.wear) wear(face, pack.wear);
   // A model that will not load is an error to report, not a blank stage to stream. VRM rejects; a KIN stage resolves false.
   if (face.loaded?.then && (await face.loaded) === false) throw new Error(face.stage?.loadError || 'The model did not load');
+  // A three.js stage starts its GPU renderer in the background; the look is ready when that has started (or said why not).
+  for (let waited = 0; face.stage && !face.stage.gpuReady && !face.stage.loadError && waited < 15000; waited += 50) await new Promise(r => setTimeout(r, 50));
+  if (face.stage?.loadError) throw new Error(face.stage.loadError);
+  const renderer = face.stage?.api ?? face.api ?? (face.gl ? 'webgl' : 'canvas');   // what draws this look: webgpu, webgl, or a 2D canvas
   const offers = controlsOf(character.rep, { led: character.led, moves: character.moves ? Object.keys(MOVES) : [], poses: face.poses ?? [] });
-  return { character, face, offers };
+  return { character, face, offers: { ...offers, renderer } };
 }

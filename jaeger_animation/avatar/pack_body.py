@@ -35,7 +35,11 @@ ACTIVITY = {"thinking": "thinking", "listening": "listening", "error": "confused
 class PackBody(Body):
     compute = "the engine's clip players, or its renderer page on this machine's GPU"
 
-    def __init__(self, pack, representation=None, *, width=256, height=256, fps=30, speaker=None, delay_s=0.0):
+    def __init__(self, pack, representation=None, *, width=256, height=256, fps=30, speaker=None, delay_s=0.0, gpu="webgpu"):
+        """gpu: "webgpu" (the default: used where the browser has it, WebGL otherwise) or "webgl" to keep to WebGL."""
+        if gpu not in ("webgpu", "webgl"):
+            raise ValueError("gpu is webgpu or webgl")
+        self.gpu, self.renderer = gpu, ""                # asked for; and what the page then found and uses ('' until it has loaded)
         self.folder = Path(pack).resolve()
         data = read_pack(self.folder)
         self.key = representation or data.get("default_representation")
@@ -75,6 +79,8 @@ class PackBody(Body):
         if "emotions" in given and "neutral" not in given["emotions"]:
             given["emotions"].insert(0, "neutral")       # the state at rest is always one she can be in
         self.manifest["capabilities"] = {**self.manifest["capabilities"], **given}   # replaced whole: a reader never sees it half changed
+        if offers.get("renderer") in ("webgpu", "webgl", "canvas"):
+            self.renderer = offers["renderer"]           # what the page is drawing with, as it found the machine
         self._offered_at.set()
 
     @property
@@ -97,7 +103,7 @@ class PackBody(Body):
 
     @property
     def page(self):
-        return self.server.address("/host/index.html", w=self.channel.width, h=self.channel.height, fps=self.channel.fps)
+        return self.server.address("/host/index.html", w=self.channel.width, h=self.channel.height, fps=self.channel.fps, gpu=self.gpu)
 
     @property
     def stream_url(self):

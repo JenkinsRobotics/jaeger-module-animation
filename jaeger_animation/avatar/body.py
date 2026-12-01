@@ -203,26 +203,27 @@ class Body:
         self.faces = []
 
 
-def open_body(bundle=None, *, checksum=None, speaker=None, delay_s=0.0, pack=None, representation=None, width=256, height=256, fps=30):
+def open_body(bundle=None, *, checksum=None, speaker=None, delay_s=0.0, pack=None, representation=None, width=256, height=256, fps=30, gpu="webgpu"):
     """The `animation` slot's direct call, next to make_animation_node (the bus node): a character's body from its
     bundle, for a caller that speaks through it. No bus, no agent.
 
     pack=<an avatar/v1 pack folder> opens the body straight from the pack instead (pack_body.py): any of its looks
     (representation; the pack's default when not named) into one stream of the size and rate asked for. A caller
     that can only hand over `bundle` (Jaeger Agent's Device) gives the pack folder there, or these same names as a
-    dict: {'pack': folder, 'representation': look, 'width': 512, 'height': 512, 'fps': 30}.
+    dict: {'pack': folder, 'representation': look, 'width': 512, 'height': 512, 'fps': 30, 'gpu': 'webgpu'}.
+    gpu: 'webgpu' (the default: used where the browser has it) or 'webgl'.
 
     speaker: anything with play(samples, rate) (which returns at once) and stop(); None plays no sound and still moves
     the mouth in time. delay_s: how long that speaker takes to sound what it is handed. Only the real device can say."""
     if pack is None and isinstance(bundle, dict):
-        if not set(bundle) <= {'pack', 'representation', 'width', 'height', 'fps'} or 'pack' not in bundle:
+        if not set(bundle) <= {'pack', 'representation', 'width', 'height', 'fps', 'gpu'} or 'pack' not in bundle:
             raise ValueError("A body asked for as a dict names its pack, and may name representation, width, height and fps")
         return open_body(checksum=checksum, speaker=speaker, delay_s=delay_s, **bundle)
     if pack is None and bundle is not None and (Path(bundle) / 'avatar.yaml').is_file():
         pack = bundle
     if pack is not None:
         from .pack_body import PackBody   # here, not at the top: pack_body builds on Body
-        return PackBody(pack, representation, width=width, height=height, fps=fps, speaker=speaker, delay_s=delay_s)
+        return PackBody(pack, representation, width=width, height=height, fps=fps, speaker=speaker, delay_s=delay_s, gpu=gpu)
     if bundle is None:
         raise ValueError("open_body needs a bundle or pack=")
     return Body(bundle, checksum=checksum, speaker=speaker, delay_s=delay_s)
