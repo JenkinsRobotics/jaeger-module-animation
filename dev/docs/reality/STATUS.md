@@ -1,3 +1,15 @@
+# Release 0.8.0 — December 2, 2026
+
+Publishes the avatar/rendering adapters accumulated on `dev`, including the
+Pill-Bot adapter, timed mouth poses and renderer startup fixes described below.
+Package, release marker and module-discovery versions now agree at 0.8.0.
+
+The placeholder CI was replaced with Python correctness checks, the actual
+non-GPU test suite and wheel-resource checks. Validation: 198 passed, 11 GPU/slow
+checks deselected. A clean wheel includes the Three runtime and avatar renderer
+assets without bytecode. This release does not add new physical-panel or GPU
+qualification beyond the earlier checks recorded below.
+
 # Nexus Pill-Bot adapter — December 1, 2026
 
 Version 0.7.0 renders the separate `pill_bot` avatar pack. JaegerAI's published
