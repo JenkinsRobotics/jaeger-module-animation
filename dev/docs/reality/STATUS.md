@@ -1,3 +1,25 @@
+# Nexus Pill-Bot adapter — December 1, 2026
+
+Version 0.7.0 renders the separate `pill_bot` avatar pack. JaegerAI's published
+Nexus capsule painter (822a3437d4bb, Apache-2.0) is adapted into focused face,
+shell/stage, HUD, waveform and state modules. It uses the existing spring rig,
+five-vowel mouth controls, gaze, emotion and frame stream; no second assistant,
+voice engine or JaegerAI installation is required. Geometry, palette, appearance
+variants, action definitions, card and source snapshots belong to the pack.
+
+Obsidian, Pearl and Ceramic reproduce the source's shaded Canvas capsule
+(simulated depth, not a rotatable 3D mesh). Screen draws just the same animated
+face. Clock, smooth/matrix rendering, framing and waveform controls are exposed
+as pack actions; Stop clears temporary styles and HUD. The inherited painter
+can consume affect channels, but the host uses its common rig rather than
+importing the JaegerAI AffectEngine. No host-memory telemetry is fabricated.
+
+Verified: all four looks produced live frames at 96×64, accepted speech/emotion
+controls and stopped cleanly; 768×768 renders and clock were visually inspected.
+The six imported expression, depth, pixel-grid and clock tests pass. The 198
+non-GPU tests pass after updating provenance records for the new adapter. This
+is not a fresh full-catalog GPU or physical-screen qualification.
+
 # Renderer startup bursts — December 1, 2026
 
 The pack host now accepts 128 pending connections instead of TCPServer's default

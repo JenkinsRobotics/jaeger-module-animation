@@ -21,7 +21,7 @@ def test_every_relative_import_resolves_inside_web():
     for source in WEB.rglob("*.js"):
         if "vendor" in source.parts:
             continue
-        assert source.relative_to(WEB).parts[0] in ("host", "view", "stage") or source.relative_to(WEB).as_posix() in MOVED, f"{source.name} is neither moved nor the engine's own"
+        assert source.relative_to(WEB).parts[0] in ("host", "view", "stage") or source.relative_to(WEB).as_posix() in MOVED or source.relative_to(WEB).as_posix() in RECORD.get("added_here", {}), f"{source.name} is neither moved nor the engine's own"
         for found in re.finditer(r"""(?:from|import)\s*\(?\s*['"](\.{1,2}/[^'"?]+)""", source.read_text()):
             target = (source.parent / found.group(1)).resolve()
             if not target.is_file() or not target.is_relative_to(WEB.resolve()):

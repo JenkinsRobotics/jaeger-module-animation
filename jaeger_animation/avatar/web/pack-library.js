@@ -1,4 +1,5 @@
 import {JaegerHead} from './render-jaeger-head.js';
+import {PillBot} from './render-pillbot.js';
 import {VectorClip} from './render-vector-clip.js';
 import {StudyCharacter} from './render-studies.js';
 import {OledFace, VisorFace} from './render-led.js';
@@ -38,6 +39,7 @@ export function charactersFromPacks(packs) {
       switch(rep.adapter){
         case 'vector-clip':return new VectorClip(c,rep);
         case 'jaeger-head':return new JaegerHead(c,rep);
+        case 'pillbot':return new PillBot(c,rep);
         case 'jaeger-study':return new StudyCharacter(c,rep.preset);
         case 'nori-vrm':return new VrmChar(c,ov,rep.asset);
         case 'nori-anime':return new AnimeChar(c,ov,rep.preset,look.palette);

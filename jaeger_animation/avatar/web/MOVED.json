@@ -40,6 +40,15 @@
   "render-vector-clip.js": "0035498035d792083d8402ff1fd4f76e1112346cde735245e4df804b02ed2bf0"
  },
  "changed_here": {
-  "kin/renderer.js": "November 30, 2026: draws with three's WebGPURenderer where the browser has WebGPU (?gpu=webgl keeps WebGL); MToon through three-vrm's node material. JaegerAvatar's copy is still the WebGL one."
+  "kin/renderer.js": "November 30, 2026: draws with three's WebGPURenderer where the browser has WebGPU (?gpu=webgl keeps WebGL); MToon through three-vrm's node material. JaegerAvatar's copy is still the WebGL one.",
+  "pack-library.js": "Register the trusted Pill-Bot capsule adapter alongside the existing pack renderers."
+ },
+ "added_here": {
+  "pillbot/paint.js": "Nexus Pill-Bot adapter, split from JaegerAI 822a3437d4bb; Apache-2.0, with pack-owned appearance data.",
+  "pillbot/wave.js": "Nexus Pill-Bot adapter, split from JaegerAI 822a3437d4bb; Apache-2.0, with pack-owned appearance data.",
+  "pillbot/face.js": "Nexus Pill-Bot adapter, split from JaegerAI 822a3437d4bb; Apache-2.0, with pack-owned appearance data.",
+  "pillbot/state.js": "Nexus Pill-Bot adapter, split from JaegerAI 822a3437d4bb; Apache-2.0, with pack-owned appearance data.",
+  "pillbot/hud.js": "Nexus Pill-Bot adapter, split from JaegerAI 822a3437d4bb; Apache-2.0, with pack-owned appearance data.",
+  "render-pillbot.js": "Map the shared avatar rig and pack appearance to the Nexus capsule renderer and face-only output."
  }
 }

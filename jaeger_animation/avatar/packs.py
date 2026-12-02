@@ -122,6 +122,57 @@ LOOK_COLOURS = {"hairTip", "ring", "brow", "lash", "cloth", "clothSh", "rim"}
 LOOK_PAIRS = {"skin", "hair", "iris"}  # [light, shadow]
 
 
+def check_capsule_rig(rig: dict) -> None:
+    """Bounded appearance data for the trusted Nexus capsule painter; no executable pack code."""
+    check_data(rig)
+    if not isinstance(rig, dict) or rig.get("schema") != "capsule-face-rig/v1" or rig.get("units") != 1024:
+        raise PackError("Expected capsule-face-rig/v1")
+    geometry = rig.get("geometry", {})
+    if not isinstance(geometry, dict):
+        raise PackError("Capsule geometry must be a mapping")
+    for key in ("shell_width", "shell_height", "eye_spread", "eye_width", "eye_height", "mouth_y"):
+        n = geometry.get(key)
+        if type(n) not in (int, float) or not 0 < n <= 1024:
+            raise PackError("Invalid capsule geometry: " + key)
+    def style(data):
+        if not isinstance(data, dict):
+            raise PackError("Capsule style must be a mapping")
+        for key, value in data.items():
+            if key in ("tint", "accent", "shell_color", "eye_color"):
+                valid = isinstance(value, list) and len(value) == 3 and all(type(n) in (int, float) and 0 <= n <= 255 for n in value)
+            elif key == "pixel_density":
+                valid = type(value) in (int, float) and 0 <= value <= 1
+            elif key == "shell_mode":
+                valid = value in ("auto", "obsidian", "pearl", "ceramic")
+            elif key == "framing":
+                valid = value in ("auto", "full", "close")
+            elif key in ("waveform", "glitch_degradation"):
+                valid = type(value) is bool
+            else:
+                valid = False
+            if not valid:
+                raise PackError("Unsupported capsule style: " + key)
+    style(rig.get("style"))
+    variants = rig.get("variants")
+    if not isinstance(variants, dict) or set(variants) != {"obsidian", "pearl", "ceramic", "screen"}:
+        raise PackError("Missing capsule variants")
+    for value in variants.values():
+        style(value)
+    actions = rig.get("actions")
+    if not isinstance(actions, dict) or len(actions) > 32:
+        raise PackError("Invalid capsule actions")
+    for name, action in actions.items():
+        if not ID.fullmatch(name) or not isinstance(action, dict):
+            raise PackError("Invalid capsule action")
+        if action.get("kind") == "style":
+            style(action.get("style"))
+        elif action.get("kind") == "clock":
+            if type(action.get("duration_ms")) not in (int, float) or not 1200 <= action["duration_ms"] <= 60000:
+                raise PackError("Invalid clock duration")
+        elif action.get("kind") != "reset":
+            raise PackError("Unsupported capsule action")
+
+
 def check_face_rig(rig: dict) -> None:
     """Data-only vector head rig, kept with the character that owns it."""
     check_data(rig)
@@ -333,6 +384,7 @@ def load_pack(folder: Path, *, verify_sources: bool = False) -> dict:
                 "nori-3d": {"astro", "cube", "droid", "human", "truth"},
                 "jaeger-study": {'daft_punk_2', 'tars', 'kamina', 'jarvis', 'eve', 'patric', 'helldiver', 'anakin_skywalker', 'glados', 'daft_punk_1', 'simon', 'hal_9000', 'paul_atreides', 'eren_yeager', 'bender', 'lelouch'},
                 "jaeger-head": {"2d", "3d", "led"},
+                "pillbot": {"obsidian", "pearl", "ceramic", "screen"},
                 "vector-clip": {"screen"},
                 "nori-led": {"mochi", "visor"}, "kin-momo": {"momo", "jp01"},
             }
@@ -347,6 +399,8 @@ def load_pack(folder: Path, *, verify_sources: bool = False) -> dict:
                 check_face_rig(rig)
                 if render.get('performance_asset'):
                     check_vector_clip(local_path(root, render['performance_asset']))
+            if render['adapter'] == 'pillbot':
+                check_capsule_rig(json.loads(local_path(root, render.get('asset')).read_text()))
             if render['adapter'] == 'vector-clip':
                 check_vector_clip(local_path(root, render.get('asset')))
             check_look(render)
