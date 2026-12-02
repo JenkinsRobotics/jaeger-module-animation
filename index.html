@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="{{REPO_NAME}} — {{DESCRIPTION}} Built on JaegerOS, the Jaeger ecosystem's local-first, modular runtime.">
-<meta property="og:title" content="{{REPO_NAME}} — {{TAGLINE}}">
-<meta property="og:description" content="{{DESCRIPTION}}">
+<meta name="description" content="Jaeger Animation — Jaeger Animation is the animation engine of the Jaeger ecosystem. It reads avatar packs, draws each look they contain, and produces the video and audio streams that Jaeger Agent, Mochi and Jaeger Avatar show. Built on JaegerOS, the Jaeger ecosystem's local-first, modular runtime.">
+<meta property="og:title" content="Jaeger Animation — one engine draws every look of an avatar pack">
+<meta property="og:description" content="Jaeger Animation is the animation engine of the Jaeger ecosystem. It reads avatar packs, draws each look they contain, and produces the video and audio streams that Jaeger Agent, Mochi and Jaeger Avatar show.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#0d1117">
-<title>{{REPO_NAME}} — {{TAGLINE}}</title>
+<title>Jaeger Animation — one engine draws every look of an avatar pack</title>
 <link rel="icon" type="image/png" href="https://jenkinsrobotics.com/wp-content/uploads/2021/04/cropped-cropped-Jenkins-logo-transparent-1.png">
 <style>
   /* ── Palette + design system CLONED from JROS-site/index.html ──
@@ -231,8 +231,8 @@
   .milestone h3 { margin: 0 0 8px; color: var(--heading); font-size: 17px; letter-spacing: -0.01em; }
   .milestone p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
 
-  .install-grid { margin-top: 44px; display: grid; grid-template-columns: 1fr; gap: 20px; max-width: 760px; }
-  .step { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; position: relative; }
+  .install-grid { margin-top: 44px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; max-width: 760px; }
+  .step { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; position: relative; min-width: 0; }  /* min-width: a long command scrolls inside its box, not the page */
   .step .n { position: absolute; top: -14px; left: 18px; background: var(--accent); color: #fff; font-family: var(--mono); font-weight: 700; font-size: 14px; padding: 3px 10px; border-radius: 999px; box-shadow: 0 4px 12px var(--glow); }
   .step h3 { margin: 8px 0 8px; color: var(--heading); font-size: 16px; }
   .step p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
@@ -267,7 +267,7 @@
     <div class="brand">
       <img class="brand-logo" src="https://jenkinsrobotics.com/wp-content/uploads/2021/04/cropped-cropped-Jenkins-logo-transparent-1.png"
            alt="Jenkins Robotics" width="26" height="26">
-      {{REPO_NAME}}
+      Jaeger Animation
     </div>
     <div class="nav-links">
       <a href="#what">What it is</a>
@@ -275,7 +275,7 @@
       <a href="#architecture">Architecture</a>
       <a href="#install">Install</a>
       <a href="#roadmap">Roadmap</a>
-      <a class="btn" href="https://github.com/JenkinsRobotics/{{REPO_NAME}}" target="_blank" rel="noopener">GitHub →</a>
+      <a class="btn" href="https://github.com/JenkinsRobotics/jaeger-module-animation" target="_blank" rel="noopener">GitHub →</a>
     </div>
   </div>
 </nav>
@@ -294,23 +294,23 @@
     <div class="dot e"></div>
   </div>
   <div class="wrap">
-    <div class="badge"><span class="dot"></span> {{STATUS_LINE}} · Apache-2.0</div>
+    <div class="badge"><span class="dot"></span> Release 0.8.0 · December 2, 2026 · Apache-2.0</div>
 
     <div class="hero-logo" aria-hidden="true">
       <img class="hero-mark" src="https://jenkinsrobotics.com/wp-content/uploads/2021/04/cropped-cropped-Jenkins-logo-transparent-1.png"
            alt="Jenkins Robotics" width="88" height="88">
-      <div class="wordmark">{{REPO_NAME}}</div>
+      <div class="wordmark">Jaeger Animation</div>
     </div>
 
-    <p class="slogan">// {{TAGLINE}}</p>
+    <p class="slogan">// one engine draws every look of an avatar pack</p>
 
-    <h1>{{HERO_HEADLINE_PLAIN}} <span class="grad">{{HERO_HEADLINE_ACCENT}}</span></h1>
+    <h1>One engine for every look, <span class="grad">on a screen or a robot's panel.</span></h1>
 
-    <p class="lede">{{DESCRIPTION}}</p>
+    <p class="lede">Jaeger Animation is the animation engine of the Jaeger ecosystem. It reads avatar packs, draws each look they contain, and produces the video and audio streams that Jaeger Agent, Mochi and Jaeger Avatar show.</p>
 
     <div class="hero-cta">
       <a class="btn primary" href="#install">Get started →</a>
-      <a class="btn" href="https://github.com/JenkinsRobotics/{{REPO_NAME}}" target="_blank" rel="noopener">
+      <a class="btn" href="https://github.com/JenkinsRobotics/jaeger-module-animation" target="_blank" rel="noopener">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.5-1.4-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.6-.3-5.4-1.3-5.4-5.8 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.7 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.1 0 4.6-2.8 5.5-5.5 5.8.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/>
         </svg>
@@ -324,10 +324,10 @@
         <span class="ttl">install — bash</span>
         <span style="width:48px"></span>
       </div>
-<pre><span class="cm"># Clone, pin JaegerOS, install editable.</span>
-<span class="pmt">$</span> git clone https://github.com/JenkinsRobotics/{{REPO_NAME}}.git
-<span class="pmt">$</span> cd {{REPO_NAME}}
-<span class="pmt">$</span> pip install -e .<span class="blink">▎</span></pre>
+<pre><span class="cm"># Run from source. The bootstrap extra also installs JaegerOS from GitHub.</span>
+<span class="pmt">$</span> git clone https://github.com/JenkinsRobotics/jaeger-module-animation.git
+<span class="pmt">$</span> cd jaeger-module-animation
+<span class="pmt">$</span> pip install -e ".[bootstrap]"<span class="blink">▎</span></pre>
     </div>
   </div>
 </header>
@@ -336,21 +336,32 @@
 <section id="what">
   <div class="wrap">
     <div class="eyebrow">// what it is</div>
-    <h2 class="h">{{WHAT_HEADLINE}}</h2>
-    <p class="sub">{{DESCRIPTION}}</p>
+    <h2 class="h">The part that draws the character.</h2>
+    <p class="sub">Jaeger Animation is the animation engine of the Jaeger ecosystem. It reads avatar packs, draws each look they contain, and produces the video and audio streams that Jaeger Agent, Mochi and Jaeger Avatar show.</p>
+
+    <p class="sub" style="margin-top: 18px;">
+      The engine owns how a look is played. It does not decide which
+      character to show, what an expression is called or when it plays:
+      those belong to the pack and to the application. A reader of the
+      stream turns frames into its own display's form, so the same picture
+      reaches a desktop window, an LED matrix or another display.
+    </p>
 
     <p class="sub" style="margin-top: 18px;">
       Built on <a href="https://github.com/JenkinsRobotics/JaegerOS" target="_blank" rel="noopener">JaegerOS</a>
       — the framework layer of the Jaeger ecosystem (Bus · Node ·
       modules/slots · supervisor · safety · contract · capability layer).
-      This repo pins a JaegerOS release; it doesn't fork or edit it.
+      This module fills the <code class="inline">animation</code> slot and
+      requires <code class="inline">jaeger-os&gt;=0.10</code>. It does not
+      depend on an agent, on Mochi or on a GUI toolkit.
     </p>
 
     <p class="sub" style="margin-top: 18px;">
-      One copy of every truth: the module's contract lives in
-      <code class="inline">module.yaml</code>, nowhere else. See this
-      repo's <code class="inline">CONVENTIONS.md</code> for the full
-      ecosystem ruleset this template is built from.
+      Release 0.8.0 is a source release, tagged <code class="inline">v0.8.0</code>
+      on <code class="inline">master</code>. The package is not on PyPI; you
+      clone the repository and install it with pip. Ongoing work is on the
+      <code class="inline">dev</code> branch. See the
+      <a href="https://github.com/JenkinsRobotics/jaeger-module-animation/releases" target="_blank" rel="noopener">releases page</a>.
     </p>
   </div>
 </section>
@@ -360,38 +371,116 @@
   <div class="wrap">
     <div class="center">
       <div class="eyebrow">// capabilities</div>
-      <h2 class="h">{{CAPABILITIES_HEADLINE}}</h2>
-      <p class="sub">Replace these placeholder cards with what this repo actually does — one card per real capability, not aspirational ones. See <code class="inline">CONVENTIONS.md</code> → "No spec ahead of code."</p>
+      <h2 class="h">What works in 0.8.0.</h2>
+      <p class="sub">Each card below is in this release. Things that are not done yet are listed separately underneath, in dashed cards.</p>
     </div>
 
     <div class="feature-grid">
       <div class="feature">
-        <h3>{{FEATURE_1_TITLE}}</h3>
-        <p>{{FEATURE_1_DESCRIPTION}}</p>
-        <span class="pill">{{FEATURE_1_TAG}}</span>
+        <h3>Reads avatar packs</h3>
+        <p>Loads and validates <code class="inline">avatar/v1</code> packs without importing a renderer or an agent. A pack's root <code class="inline">avatar.yaml</code> is what a look is built from. <code class="inline">pack_looks</code> lists every look in a folder of packs and says why a look cannot play here.</p>
+        <span class="pill">avatar/v1</span>
       </div>
 
       <div class="feature">
-        <h3>{{FEATURE_2_TITLE}}</h3>
-        <p>{{FEATURE_2_DESCRIPTION}}</p>
-        <span class="pill">{{FEATURE_2_TAG}}</span>
+        <h3>Clip looks</h3>
+        <p>A <code class="inline">character/v1</code> look is made of pictures, sprite sheets, GIFs, video, 1-bit bitmaps or math scenes. The adapters draw it, and the expression the controller names decides which asset plays.</p>
+        <span class="pill">character/v1</span>
       </div>
 
       <div class="feature">
-        <h3>{{FEATURE_3_TITLE}}</h3>
-        <p>{{FEATURE_3_DESCRIPTION}}</p>
-        <span class="pill">{{FEATURE_3_TAG}}</span>
+        <h3>2D and 3D rigs</h3>
+        <p>An <code class="inline">avatar/rig-v1</code> look names one of the built-in renderers and a preset: the Jaeger head in 2D, 3D and LED views, VRM models, anime and 3D rigs, and Pill-Bot in four appearances. The renderer page draws it in the host's own window or in a hidden browser.</p>
+        <span class="pill">avatar/rig-v1</span>
+      </div>
+
+      <div class="feature">
+        <h3>Screen and LED looks</h3>
+        <p>An <code class="inline">avatar/screen-look-v1</code> look is a face style worn by a screen body. The panel output draws a 64 x 64 face and a 24-LED ring as frames with no browser; it runs the face program with Node.</p>
+        <span class="pill">screen · led</span>
+      </div>
+
+      <div class="feature">
+        <h3>One video stream</h3>
+        <p>Every look is drawn into the same channel. A frame is an 8-byte header and width x height x 3 bytes of RGB. A reader gets the newest frame at the rate the channel was opened with, and nothing is drawn while nobody is reading.</p>
+        <span class="pill">video</span>
+      </div>
+
+      <div class="feature">
+        <h3>An audio stream beside it</h3>
+        <p>The character's voice is sent to readers as it is handed to the speaker: signed 16-bit mono chunks with their sample rate. An empty chunk tells a reader to stop what it is playing.</p>
+        <span class="pill">audio</span>
+      </div>
+
+      <div class="feature">
+        <h3>Speech poses and controls</h3>
+        <p><code class="inline">avatar-control/v1</code> commands set emotion, reaction, gaze, speaking, jaw and Stop. The mouth control carries jaw, wide, round and teeth values and five vowel weights. Timed phonemes override the shapes guessed from the sound.</p>
+        <span class="pill">avatar-control/v1</span>
+      </div>
+
+      <div class="feature">
+        <h3>Vector performances</h3>
+        <p>A <code class="inline">vector-clip/v1</code> file in a pack holds paths, gradients, transforms and pose timelines. Named actions can be replayed and stopped. No JavaScript from a pack is run.</p>
+        <span class="pill">vector-clip/v1</span>
+      </div>
+
+      <div class="feature">
+        <h3>Seven adapters and MScript</h3>
+        <p><code class="inline">image</code>, <code class="inline">bitmap</code>, <code class="inline">sprite</code>, <code class="inline">gif</code>, <code class="inline">video</code> and <code class="inline">math</code> each render to any display size. An <code class="inline">mscript</code> file plays the others in sequence. Video needs the <code class="inline">video</code> extra.</p>
+        <span class="pill">adapters</span>
+      </div>
+
+      <div class="feature">
+        <h3>Bus node and tools</h3>
+        <p>The node consumes <code class="inline">/act/display/play</code> and <code class="inline">/act/display/stop</code> and produces <code class="inline">/act/display/frame</code>, <code class="inline">state</code> and <code class="inline">stats</code>. It provides the <code class="inline">play_animation</code>, <code class="inline">stop_animation</code> and <code class="inline">play_media</code> tools.</p>
+        <span class="pill">node · tools</span>
+      </div>
+
+      <div class="feature">
+        <h3>Standalone player</h3>
+        <p><code class="inline">python -m jaeger_animation.play</code> plays a file or a character through the same adapters. <code class="inline">--headless</code> renders without a window and prints frame statistics, for development and CI.</p>
+        <span class="pill">player</span>
+      </div>
+
+      <div class="feature">
+        <h3>Found by slot</h3>
+        <p>JaegerOS discovers the module through the <code class="inline">jaeger_os.module_roots</code> entry point and binds <code class="inline">slot: animation</code>. An application selects it by slot, so changing the animation provider is a composition change.</p>
+        <span class="pill">slot</span>
       </div>
     </div>
 
-    <!-- On-deck — capabilities in active development, not yet shipped -->
-    <div class="ondeck-divider"><span>// on deck — in active development</span></div>
+    <!-- On-deck — capabilities not yet shipped -->
+    <div class="ondeck-divider"><span>// not in this release</span></div>
 
     <div class="feature-grid">
       <div class="feature dev">
-        <h3>{{PLANNED_FEATURE_TITLE}}</h3>
-        <p>{{PLANNED_FEATURE_DESCRIPTION}}</p>
-        <span class="pill dev">planned</span>
+        <h3>Full-catalog GPU check</h3>
+        <p>The test that opens every live look in a browser hit startup timeouts on some looks. STATUS records full-catalog GPU qualification as incomplete, and 0.8.0 added none.</p>
+        <span class="pill dev">not qualified</span>
+      </div>
+
+      <div class="feature dev">
+        <h3>A physical panel</h3>
+        <p>The checks recorded in STATUS drove no physical panel. Sound by ear, a real microphone and speaker, and JP01's hardware are still to be run.</p>
+        <span class="pill dev">not tested</span>
+      </div>
+
+      <div class="feature dev">
+        <h3>Bundle builders</h3>
+        <p>The pack format, the renderer and the stream have moved here from Jaeger Avatar. The bundle builders have not, and Jaeger Avatar still keeps its own copy of some of the moved files.</p>
+        <span class="pill dev">in progress</span>
+      </div>
+
+      <div class="feature dev">
+        <h3>Retiring the older adapters</h3>
+        <p>The plan is to compare each format's older Python output with the engine's own before an old adapter is removed. It is not scheduled.</p>
+        <span class="pill dev">not scheduled</span>
+      </div>
+
+      <div class="feature dev">
+        <h3>A PyPI package</h3>
+        <p><code class="inline">jaeger-animation</code> is not published on PyPI. It installs from this repository.</p>
+        <span class="pill dev">not available</span>
       </div>
     </div>
   </div>
@@ -403,21 +492,34 @@
     <div class="eyebrow">// architecture</div>
     <h2 class="h">Pinned to JaegerOS, not forked from it.</h2>
     <p class="sub">
-      This repo composes onto the Jaeger ecosystem's tier map — see the
+      Jaeger Animation fills the <code class="inline">animation</code> slot
+      of the Jaeger ecosystem. See the
       <a href="https://github.com/JenkinsRobotics/JaegerOS" target="_blank" rel="noopener">JaegerOS</a>
-      repo for the full architecture this template serves.
+      repo for the framework it runs on, and
+      <a href="https://github.com/JenkinsRobotics/jaeger-module-animation/blob/master/jaeger_animation/docs/DESIGN.md" target="_blank" rel="noopener">docs/DESIGN.md</a>
+      for the engine boundary.
     </p>
 
     <div class="arch">
       <div class="arch-box">
         <h4>// this repo</h4>
-        <h3>{{REPO_NAME}}</h3>
-        <p>{{DESCRIPTION}} Declares its contract in <code class="inline">module.yaml</code> (slot, topics, tools, requirements) — the single source of truth for what this repo consumes and produces.</p>
+        <h3>Jaeger Animation</h3>
+        <p>The pack reader, the adapters, the renderer page, the video and audio streams, the panel output and the standalone player. Declares its contract in <code class="inline">jaeger_animation/module.yaml</code> (slot, topics, tools, requirements). <code class="inline">make_animation_node</code> is the bus node and <code class="inline">open_body</code> is the slot's direct call.</p>
       </div>
       <div class="arch-box">
         <h4>// pinned framework</h4>
         <h3>JaegerOS</h3>
-        <p>Bus · Node · modules/slots · supervisor · safety · contract · capability layer. This repo builds on a pinned release; JaegerOS itself is never edited to make this repo work.</p>
+        <p>Bus · Node · modules/slots · supervisor · safety · contract · capability layer. The module requires <code class="inline">jaeger-os&gt;=0.10</code>, and CI tests it with JaegerOS commit <code class="inline">949edcd</code>. JaegerOS itself is never edited to make this repo work.</p>
+      </div>
+      <div class="arch-box">
+        <h4>// packs</h4>
+        <h3>Jaeger Avatar</h3>
+        <p><a href="https://github.com/JenkinsRobotics/JaegerAvatar" target="_blank" rel="noopener">Jaeger Avatar</a> owns the <code class="inline">avatar/v1</code> pack format and holds the character packs. This engine plays a pack; its geometry, palette, expressions and actions are pack data. The one character shipped here is the <code class="inline">emotes</code> demo.</p>
+      </div>
+      <div class="arch-box">
+        <h4>// hosts and readers</h4>
+        <h3>Agent, Mochi, hardware</h3>
+        <p><a href="https://github.com/JenkinsRobotics/jaeger-module-agent" target="_blank" rel="noopener">Jaeger Agent</a> opens the slot the way it opens the voice slots, and <a href="https://github.com/jonjenkins31/Mochi" target="_blank" rel="noopener">Mochi</a> gets its body through it. Turning a frame into a panel's own form (scaling, colour order, an LED map) is the reader's job, such as a robot's <a href="https://github.com/JenkinsRobotics/jaeger-module-hardware" target="_blank" rel="noopener">hardware module</a>.</p>
       </div>
     </div>
   </div>
@@ -427,31 +529,61 @@
 <section id="install">
   <div class="wrap">
     <div class="eyebrow">// install</div>
-    <h2 class="h">Three steps, no dependency hell.</h2>
+    <h2 class="h">Install from source.</h2>
+    <p class="sub">
+      The package is not on PyPI. It needs Python 3.11 or 3.12. These are
+      the commands in the
+      <a href="https://github.com/JenkinsRobotics/jaeger-module-animation/blob/master/README.md" target="_blank" rel="noopener">README</a>.
+    </p>
 
     <div class="install-grid">
       <div class="step">
         <span class="n">1</span>
         <h3>Clone</h3>
-        <p>Standard clone — no special install location required.</p>
-        <pre><span class="pmt">$</span> git clone https://github.com/JenkinsRobotics/{{REPO_NAME}}.git
-<span class="pmt">$</span> cd {{REPO_NAME}}</pre>
+        <p>Clone the repository and make a virtual environment.</p>
+        <pre><span class="pmt">$</span> git clone https://github.com/JenkinsRobotics/jaeger-module-animation.git
+<span class="pmt">$</span> cd jaeger-module-animation
+<span class="pmt">$</span> python3.11 -m venv .venv
+<span class="pmt">$</span> source .venv/bin/activate</pre>
       </div>
 
       <div class="step">
         <span class="n">2</span>
-        <h3>Pin + install</h3>
-        <p>Fill in the JaegerOS version range, then install editable.</p>
-        <pre><span class="pmt">$</span> cp pyproject.toml.example pyproject.toml
-<span class="cm"># edit the jaeger-os dependency range, then:</span>
-<span class="pmt">$</span> pip install -e .</pre>
+        <h3>Install</h3>
+        <p>The <code class="inline">bootstrap</code> extra also installs JaegerOS from GitHub, because JaegerOS is not on PyPI. The other two extras are optional.</p>
+        <pre><span class="pmt">$</span> pip install -e ".[bootstrap]"
+<span class="pmt">$</span> pip install -e ".[gui]"       <span class="cm"># PySide6 preview window</span>
+<span class="pmt">$</span> pip install -e ".[video]"     <span class="cm"># video decoding</span></pre>
       </div>
 
       <div class="step">
         <span class="n">3</span>
-        <h3>Prove the contract</h3>
-        <p>The module-contract smoke test proves the manifest parses and the factory builds a live node — no real hardware or models needed.</p>
-        <pre><span class="pmt">$</span> pytest src/{{package_name}}/tests</pre>
+        <h3>Play something</h3>
+        <p>The standalone player uses the same adapters as the module. <code class="inline">--headless</code> renders without opening a display and prints frame statistics.</p>
+        <pre><span class="pmt">$</span> python -m jaeger_animation.play image.png --headless
+<span class="pmt">$</span> python -m jaeger_animation.play clip.gif --size 256x256
+<span class="pmt">$</span> python -m jaeger_animation.play --list-characters
+<span class="pmt">$</span> python -m jaeger_animation.play --character emotes --cycle</pre>
+      </div>
+
+      <div class="step">
+        <span class="n">4</span>
+        <h3>Select it by slot</h3>
+        <p>A JaegerOS application names the slot in its manifest; it does not import the engine.</p>
+        <pre>[[node]]
+id = "animation"
+slot = "animation"
+backend = "thread"
+restart = "on_failure"
+config_key = "animation"</pre>
+      </div>
+
+      <div class="step">
+        <span class="n">5</span>
+        <h3>Run the tests</h3>
+        <p>For development. The 0.8.0 release checks passed 198 tests, with 11 GPU and slow checks left out.</p>
+        <pre><span class="pmt">$</span> pytest -q
+<span class="pmt">$</span> ruff check</pre>
       </div>
     </div>
   </div>
@@ -461,25 +593,43 @@
 <section id="roadmap">
   <div class="wrap">
     <div class="eyebrow">// roadmap</div>
-    <h2 class="h">{{ROADMAP_HEADLINE}}</h2>
+    <h2 class="h">What shipped, and what is still open.</h2>
 
     <div class="roadmap">
       <div class="milestone done">
-        <h4>{{MILESTONE_1_VERSION}} — Shipped</h4>
-        <h3>{{MILESTONE_1_TITLE}}</h3>
-        <p>{{MILESTONE_1_DESCRIPTION}}</p>
+        <h4>0.1.0 — Shipped</h4>
+        <h3>The engine becomes a JaegerOS module</h3>
+        <p>July 26, 2026. Ported from Mochi into a standalone module: the adapters, MScript sequences, the bus node, the three tools, the standalone player and the <code class="inline">emotes</code> demo character.</p>
+      </div>
+
+      <div class="milestone done">
+        <h4>November 2026 — Shipped</h4>
+        <h3>Jaeger Avatar's engine moves in</h3>
+        <p>The face controller, the page server, the panel output and the player that moves the mouth with the voice arrived on November 22, with <code class="inline">open_body</code> as the slot's direct call. The pack reader followed on November 30, so a pack folder plays without an export.</p>
+      </div>
+
+      <div class="milestone done">
+        <h4>0.4.0 to 0.7.0 — Shipped</h4>
+        <h3>Rigs, speech poses and performances</h3>
+        <p>Development versions on December 1, 2026: pack library helpers and mouth weights (0.4.0), the timed mouth control and the pack-owned Jaeger head rig (0.5.0), vector performance assets (0.6.0) and the Pill-Bot adapter (0.7.0). None of these was tagged on its own.</p>
+      </div>
+
+      <div class="milestone done">
+        <h4>0.8.0 — Shipped</h4>
+        <h3>The first tagged release</h3>
+        <p>December 2, 2026. Publishes the avatar and rendering work on <code class="inline">master</code>. CI now runs Python correctness checks, the non-GPU tests and a check that the wheel carries the renderer's files. It adds no new physical-panel or GPU qualification.</p>
       </div>
 
       <div class="milestone next">
-        <h4>{{MILESTONE_2_VERSION}} — Next</h4>
-        <h3>{{MILESTONE_2_TITLE}}</h3>
-        <p>{{MILESTONE_2_DESCRIPTION}}</p>
+        <h4>Open — Next</h4>
+        <h3>Finish the move from Jaeger Avatar</h3>
+        <p>The bundle builders move here and bundles become data only. A full-catalog GPU run of every live look is still to be completed. The repository's roadmap folder has no dated plan yet.</p>
       </div>
 
       <div class="milestone">
         <h4>Later</h4>
-        <h3>{{MILESTONE_3_TITLE}}</h3>
-        <p>{{MILESTONE_3_DESCRIPTION}}</p>
+        <h3>Hardware checks and the older adapters</h3>
+        <p>Runs on a physical panel and on JP01's hardware. The older adapters are removed only after each format's output has been compared with the engine's own; that work is not scheduled.</p>
       </div>
     </div>
   </div>
@@ -492,7 +642,7 @@
       <img src="https://jenkinsrobotics.com/wp-content/uploads/2021/04/cropped-cropped-Jenkins-logo-transparent-1.png"
            alt="Jenkins Robotics" width="42" height="42" loading="lazy">
       <div>
-        <div class="foot-line">{{REPO_NAME}} · Apache-2.0</div>
+        <div class="foot-line">Jaeger Animation · Apache-2.0</div>
         <div class="foot-sub">
           A <a href="https://jenkinsrobotics.com" target="_blank" rel="noopener">Jenkins Robotics</a>
           project — part of the Jaeger ecosystem, built on
@@ -504,15 +654,20 @@
     <div class="foot-cols">
       <div class="foot-col">
         <div class="foot-h">Project</div>
-        <a href="https://github.com/JenkinsRobotics/{{REPO_NAME}}" target="_blank" rel="noopener">GitHub repo</a>
-        <a href="https://github.com/JenkinsRobotics/{{REPO_NAME}}/blob/master/README.md" target="_blank" rel="noopener">README</a>
-        <a href="https://github.com/JenkinsRobotics/{{REPO_NAME}}/issues" target="_blank" rel="noopener">Issues</a>
+        <a href="https://github.com/JenkinsRobotics/jaeger-module-animation" target="_blank" rel="noopener">GitHub repo</a>
+        <a href="https://github.com/JenkinsRobotics/jaeger-module-animation/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/JenkinsRobotics/jaeger-module-animation/blob/master/README.md" target="_blank" rel="noopener">README</a>
+        <a href="https://github.com/JenkinsRobotics/jaeger-module-animation/blob/master/dev/docs/reality/STATUS.md" target="_blank" rel="noopener">Status</a>
+        <a href="https://github.com/JenkinsRobotics/jaeger-module-animation/blob/master/jaeger_animation/docs/MSCRIPT.md" target="_blank" rel="noopener">MScript reference</a>
+        <a href="https://github.com/JenkinsRobotics/jaeger-module-animation/issues" target="_blank" rel="noopener">Issues</a>
       </div>
       <div class="foot-col">
         <div class="foot-h">Ecosystem</div>
         <a href="https://github.com/JenkinsRobotics/JaegerOS" target="_blank" rel="noopener">JaegerOS</a>
-        <a href="https://github.com/JenkinsRobotics/Jaeger-AI" target="_blank" rel="noopener">Jaeger-AI</a>
-        <a href="https://github.com/JenkinsRobotics/JP01" target="_blank" rel="noopener">JP01</a>
+        <a href="https://github.com/JenkinsRobotics/jaeger-module-agent" target="_blank" rel="noopener">Jaeger Agent</a>
+        <a href="https://github.com/JenkinsRobotics/JaegerAvatar" target="_blank" rel="noopener">Jaeger Avatar</a>
+        <a href="https://github.com/jonjenkins31/Mochi" target="_blank" rel="noopener">Mochi</a>
+        <a href="https://github.com/JenkinsRobotics/jaeger-module-hardware" target="_blank" rel="noopener">Hardware module</a>
       </div>
       <div class="foot-col">
         <div class="foot-h">Jenkins Robotics</div>
