@@ -1,61 +1,68 @@
-# Deploying this site (the standard for ALL Jaeger repos)
+# docs/ — the Jaeger Animation site
 
-GitHub → Settings → Pages → Source: **Deploy from a branch** →
-Branch: `master`, Folder: **`/docs`** → Save. Live in ~1 minute at
-`https://jenkinsrobotics.github.io/<repo>/`.
+`index.html` is this repository's public page. It says what Jaeger Animation
+is, what works in the current release, what is not done, how to install it
+and what has shipped. It is published at
+<https://jenkinsrobotics.github.io/jaeger-module-animation/>.
 
-(The main JROS site uses the older gh-pages-branch method; module repos
-standardize on the /docs folder — site ships atomically with code.)
+## Where it lives
 
-# docs/ — the repo's GitHub Pages site
+- **Source:** `docs/index.html` on `master`. Edit it on `dev`; it reaches
+  `master` with a release.
+- **Published copy:** the root of the `gh-pages` branch holds a copy of
+  `docs/index.html`, and GitHub Pages serves that branch. A change to the
+  page is not public until the copy on `gh-pages` is updated.
 
-`index.html` is cloned from [JROS-site](https://github.com/JenkinsRobotics/JROS)'s
-own marketing page — same CSS design system (palette, nav, hero,
-feature-grid, architecture boxes, roadmap timeline, footer, the
-IntersectionObserver scroll-reveal script), parameterized with
-`{{PLACEHOLDER}}` markers instead of JROS's real content. Every asset is
-either inline (all CSS/JS) or a stable external link the original JROS
-site also uses (the Jenkins Robotics logo) — nothing to bundle.
+The page is one file. All CSS and JavaScript are inline; the only external
+asset is the Jenkins Robotics logo.
 
-## Enable GitHub Pages
+## The standard it follows
 
-1. Push this repo with `docs/index.html` in place.
-2. On GitHub: **Settings → Pages → Build and deployment → Source:**
-   `Deploy from a branch`.
-3. **Branch:** your default branch, **folder:** `/gh-pages` (GitHub only
-   offers `/` or `/docs` in the folder dropdown for a non-`docs`-named
-   branch — if `/gh-pages` isn't selectable, either rename this directory
-   to `docs/` or push its contents to a dedicated `docs` branch at the
-   repo root instead).
-4. Save. The site publishes at `https://JenkinsRobotics.github.io/{{REPO_NAME}}/`.
+The page is the Jaeger ecosystem's standard site template (from
+`Jaeger-Template`), filled in for this repository. Keep the template's CSS,
+sections and scripts as they are, so every Jaeger repository's page looks
+like part of one family. Only the content changes: the text, the feature
+cards, the architecture boxes, the install steps and the milestones.
 
-## Customize
+One CSS change from the template is deliberate: `.install-grid` uses
+`grid-template-columns: minmax(0, 1fr)` and `.step` has `min-width: 0`, so a
+long command scrolls inside its box and does not widen the page on a phone.
 
-Fill in every `{{PLACEHOLDER}}` in `index.html` — same markers as
-`README.md`, plus site-specific ones:
+## Where the claims come from
 
-| Placeholder | What it is |
-|---|---|
-| `{{REPO_NAME}}` | Repo name — nav brand, hero wordmark, all GitHub links |
-| `{{DESCRIPTION}}` | One-line description — meta tags, hero lede, "what it is" |
-| `{{TAGLINE}}` | Short `// slogan`-style line under the hero logo |
-| `{{STATUS_LINE}}` | The pill badge text, e.g. `Latest release: 0.1.0` |
-| `{{HERO_HEADLINE_PLAIN}}` / `{{HERO_HEADLINE_ACCENT}}` | The big H1, split so the accent span gets the gradient treatment (mirrors JROS's "Where the agent **meets the metal**") |
-| `{{WHAT_HEADLINE}}` / `{{CAPABILITIES_HEADLINE}}` / `{{ROADMAP_HEADLINE}}` | Section headlines |
-| `{{FEATURE_N_*}}` | Feature-grid cards — delete/duplicate the `<div class="feature">` blocks to match however many real capabilities this repo has; keep the `feature dev` (dashed) variant for anything still `(planned)` |
-| `{{MILESTONE_N_*}}` | Roadmap timeline entries — `milestone done` / `milestone next` / plain (future) classes control the dot styling |
+Nothing on the page is invented. Each statement comes from this repository:
 
-Keep the CSS variables in `:root` untouched unless this repo deliberately
-wants a different accent color from the rest of the ecosystem — the
-point of cloning the design system is that every Jaeger repo's page
-looks like a family member, not a one-off.
+| On the page | Source |
+| --- | --- |
+| Version, licence, Python range, extras | `VERSION`, `jaeger_animation/__init__.py`, `jaeger_animation/module.yaml`, `pyproject.toml`, `LICENSE`, the `v0.8.0` tag |
+| Install and run commands | `README.md`, exactly as written there |
+| Slot, topics and tools | `jaeger_animation/module.yaml` |
+| What works, what was checked, what is not done | `dev/docs/reality/STATUS.md` |
+| The move from Jaeger Avatar and its open steps | `dev/docs/20261122_avatar_engine_move.md` |
+| Pack formats, renderers, the video and audio streams | `jaeger_animation/avatar/` |
 
-## What's different from the JROS site
+Rules for editing:
 
-The original has extra sections (Mind·Body·Soul pillars, a positioning
-table vs. ROS/Hermes, a detailed multi-step install flow) that are
-JaegerOS-specific framing, not generic template content — they're not
-reproduced here. Add them back into `index.html` (copy the section
-markup + its scoped `<style>` block from
-[JROS-site/index.html](https://github.com/JenkinsRobotics/JROS)) if a
-given repo wants that level of detail.
+- A solid card is something in the current release. Anything STATUS or the
+  plan records as not done, not qualified or not scheduled goes in the
+  dashed `feature dev` group under "not in this release".
+- Milestones use `milestone done` for what shipped, `milestone next` for
+  the next open work, and a plain `milestone` for later work.
+- Write plain, specific sentences. No superlatives.
+- The status badge reads `Release <version> · <date of the tag> · Apache-2.0`.
+- Link only to pages that exist. `github.com/JenkinsRobotics/JP01` and
+  `/Jaeger-AI` return 404 and are not linked.
+
+## When a release changes the page
+
+1. Update the badge, the "What works in ..." headline, the release
+   paragraph and the roadmap from `STATUS.md` and the new tag.
+2. Move a dashed card to the solid group only when STATUS records it as done.
+3. Check it:
+   - `grep -c '{{' docs/index.html` prints `0`.
+   - There is exactly one `<h1>` and every `<img>` has `alt`.
+   - `git diff --check` is clean.
+   - At 1280 and 390 pixels wide the page does not scroll sideways.
+   - Every external link returns 200.
+4. After the release is on `master`, copy `docs/index.html` to the root of
+   `gh-pages`.
