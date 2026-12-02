@@ -1,5 +1,9 @@
 # Release 0.8.0 — December 2, 2026
 
+Release CI follow-up: use the supported macOS 15 runner; GitHub cancelled
+the macOS 14 jobs before execution because that runner configuration is no longer
+supported. Runtime/package contents and the published version tag are unchanged.
+
 Publishes the avatar/rendering adapters accumulated on `dev`, including the
 Pill-Bot adapter, timed mouth poses and renderer startup fixes described below.
 Package, release marker and module-discovery versions now agree at 0.8.0.
