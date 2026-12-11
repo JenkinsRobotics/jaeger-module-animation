@@ -52,6 +52,7 @@ class ClipPlayer:
                     # Procedural packs receive controls without reopening their
                     # script or restarting its blink/animation clock each frame.
                     state = self.state()
+                    player.set_runtime_param('state', state)
                     player.set_runtime_param('mouth', {k: state.get(k) for k in
                         ('speaking', 'jaw', 'wide', 'round', 'teeth', 'shut', 'tuck', 'vowels', 'viseme')})
                     player.set_runtime_param('amplitude', state.get('jaw', 0))

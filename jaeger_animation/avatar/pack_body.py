@@ -63,6 +63,10 @@ class PackBody(Body):
         self.manifest = {"avatar": data["avatar"], "name": data["name"], "version": data["version"],
                          "character": {**({"voice": voice} if voice else {}), "dynamics": dynamics(self.sheet)},   # her persona's words are built by whoever gives her a mind, from `sheet`
                          "capabilities": {"emotions": emotions, "reactions": [], "actions": [], "clips": {}}}
+        if self.look is not None and self.look.kind == 'procedural':
+            declared=data['representations'][self.key]['presentation'].get('controls',{})
+            for key in ('reactions','actions'):
+                self.manifest['capabilities'][key]=list(declared.get(key,[]))
         self.controller = Controller(self.manifest)
         self.on_cue = lambda call: None
         self.audio = AudioChannel()                      # her voice as a stream, beside the video: whatever the Player plays goes here too
