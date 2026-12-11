@@ -13,13 +13,14 @@ const scale = Math.max(1, Math.min(8, Math.ceil(256 / Math.min(w, h)), Math.floo
 pane.style.width = w * scale + 'px'; pane.style.height = h * scale + 'px';
 out.width = w; out.height = h;
 // A host can show this same renderer directly, while still producing frames at
-// the requested pixel size. CSS fitting never changes the stream dimensions.
+// the requested pixel size. The pane is laid out at the window's size (the renderers follow it), not a
+// stream-sized pane stretched with a CSS transform, which shows a 512 px picture blurred to fill the window.
+// The stream still composites down to w x h, so its dimensions never change.
 if (q.get('preview') === '1') {
   const fit = () => {
-    pane.style.position = 'absolute';
-    pane.style.left = (innerWidth - w * scale) / 2 + 'px';
-    pane.style.top = (innerHeight - h * scale) / 2 + 'px';
-    pane.style.transform = `scale(${Math.min(innerWidth / (w * scale), innerHeight / (h * scale))})`;
+    const k = Math.min(innerWidth / w, innerHeight / h), pw = Math.round(w * k), ph = Math.round(h * k);
+    Object.assign(pane.style, { position: 'absolute', width: pw + 'px', height: ph + 'px',
+      left: (innerWidth - pw) / 2 + 'px', top: (innerHeight - ph) / 2 + 'px' });
   };
   addEventListener('resize', fit); fit();
   // Shown in a window, she follows the pointer and has her framing bar (stage/tools.js).
